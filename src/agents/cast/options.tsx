@@ -14,6 +14,7 @@ const names = {
   nino: "Nino",
   tico: "Tico",
   caco: "Caco",
+  amora: "Amora",
   none: "Sem",
   beret: "Boina",
   beanie: "Gorro",

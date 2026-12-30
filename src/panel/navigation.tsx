@@ -20,7 +20,7 @@ import { MAX_AGENTS, type Profile, rhythmNames } from "../agents/model";
 import { AgentPortrait } from "../agents/portrait";
 import { type Preset, presets } from "../agents/presets";
 import { client } from "../auth/client";
-import { Bot, ChevronRight, Home, LogOut, Menu, PanelToggle, X } from "../icons/navigation";
+import { Bot, Bots, ChevronRight, Home, LogOut, Menu, PanelToggle, X } from "../icons/navigation";
 import { KeyRound } from "../icons/people";
 import { Finder } from "./finder";
 import {
@@ -144,10 +144,12 @@ function AgentLinks({ items }: { items: readonly Shortcut[] }) {
 function AgentGroup({
   items,
   title,
+  icon: Icon,
   expanded = true,
 }: {
   items: readonly Shortcut[];
   title: string;
+  icon: typeof Bot;
   expanded?: boolean;
 }) {
   if (items.length === 0) {
@@ -157,7 +159,7 @@ function AgentGroup({
   return (
     <Collapsible defaultOpen={expanded}>
       <CollapsibleTrigger className="nav-item">
-        <Bot />
+        <Icon />
         <span className="nav-label">{title}</span>
         <ChevronRight />
       </CollapsibleTrigger>
@@ -215,6 +217,7 @@ function PageLinks({ account, section }: NavProps) {
           key={`agents-${agente ?? modelo ?? "all"}`}
           expanded={modelo === undefined}
           title="Meus atalhos"
+          icon={Bot}
           items={account.agents}
         />
         {account.agents.length < MAX_AGENTS && (
@@ -222,6 +225,7 @@ function PageLinks({ account, section }: NavProps) {
             key={`models-${modelo ?? "all"}`}
             expanded={modelo !== undefined || account.agents.length === 0}
             title="Modelos de agentes"
+            icon={Bots}
             items={presets}
           />
         )}

@@ -149,6 +149,9 @@
   [data-body="caco"][data-mood="idle"] .cast-act {
     animation-name: cast-stretch;
   }
+  [data-body="amora"][data-mood="idle"] .cast-act {
+    animation-name: cast-knead;
+  }
   [data-mood="done"] .cast-act {
     animation: cast-hop 920ms;
   }
@@ -199,6 +202,22 @@
   83%,
   86% {
     transform: scaleY(0.1);
+  }
+}
+@keyframes cast-knead {
+  0%,
+  66%,
+  98%,
+  100% {
+    transform: none;
+  }
+  72%,
+  84% {
+    transform: rotate(-1.6deg) scale(1.01, 0.985);
+  }
+  78%,
+  90% {
+    transform: rotate(1.6deg) scale(1.01, 0.985);
   }
 }
 @keyframes cast-tilt {
