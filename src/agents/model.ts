@@ -39,15 +39,16 @@ export const agentCommand = z.discriminatedUnion("action", [
   }),
   z.strictObject({ action: z.literal("history"), id: z.uuid() }),
 ]);
-const spoken = z.string().trim().min(1).max(MAX_TASK);
+// The same message keeps its ID when it is sent again, and is only charged once.
+const spoken = { message: z.string().trim().min(1).max(MAX_TASK), messageId: z.uuid() };
 export const talkCommand = z.discriminatedUnion("action", [
   z.strictObject({ action: z.literal("read"), id: z.uuid() }),
   z.strictObject({ action: z.literal("renew"), id: z.uuid() }),
-  z.strictObject({ action: z.literal("say"), id: z.uuid(), message: spoken }),
+  z.strictObject({ action: z.literal("say"), id: z.uuid(), ...spoken }),
   z.strictObject({
     action: z.literal("begin"),
     model: z.enum(presets.map(({ name }) => name)),
-    message: spoken,
+    ...spoken,
   }),
 ]);
 export type Look = z.infer<typeof design>;

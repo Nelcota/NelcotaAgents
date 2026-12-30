@@ -8,7 +8,7 @@ import { insertInto } from "./functions";
 import { announce, arrivalOf, collect, forgetArrival } from "./outbox";
 
 const CHECK_MS = 3000;
-const offline = "Falha na conexão. Atualize a página antes de tentar de novo.";
+const offline = "Falha na conexão. Tente de novo.";
 const failure: Reply = { ok: false, error: offline };
 
 async function ask(command: TalkCommand) {
@@ -109,12 +109,34 @@ function useArrival() {
   };
 }
 
-function commandFor({ id, begin }: Pick<Options, "id" | "begin">, message: string) {
+type Letter = Pick<Extract<TalkCommand, { action: "say" }>, "message" | "messageId">;
+
+function commandFor({ id, begin }: Pick<Options, "id" | "begin">, letter: Letter) {
   if (id !== undefined) {
-    return { action: "say", id, message } as const;
+    return { action: "say", id, ...letter } as const;
   }
 
-  return begin === undefined ? undefined : ({ action: "begin", model: begin, message } as const);
+  return begin === undefined ? undefined : ({ action: "begin", model: begin, ...letter } as const);
+}
+
+// Without an answer, nobody knows if the message arrived. Sending the same text again
+// keeps its ID, so the server returns the run it already has instead of charging another.
+function useLetter() {
+  const unanswered = useRef<Letter>(undefined);
+
+  function write(message: string) {
+    const again = unanswered.current?.message === message ? unanswered.current : undefined;
+    const letter = again ?? { message, messageId: crypto.randomUUID() };
+    unanswered.current = letter;
+
+    return letter;
+  }
+
+  function settle() {
+    unanswered.current = undefined;
+  }
+
+  return { write, settle };
 }
 
 type Target = Pick<Options, "id" | "begin" | "written"> & {
@@ -127,13 +149,14 @@ function useSending({ id, begin, written, talk, arrivedRun }: Target) {
   const [sending, setSending] = useState<string>();
   const [fresh, setFresh] = useState(arrivedRun);
   const arrive = useArrival();
+  const { write, settle } = useLetter();
   const latest = useRef(draft);
   useEffect(() => {
     latest.current = draft;
   }, [draft]);
 
   async function deliver(text: string) {
-    const command = commandFor({ id, begin }, text);
+    const command = commandFor({ id, begin }, write(text));
     if (command === undefined) {
       return;
     }
@@ -150,6 +173,7 @@ function useSending({ id, begin, written, talk, arrivedRun }: Target) {
       return;
     }
 
+    settle();
     const answer = await ask({ action: "read", id: reply.id });
     if (id === undefined) {
       const results = answer.ok ? (answer.results ?? []) : [];

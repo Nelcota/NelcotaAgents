@@ -75,7 +75,7 @@ The provider receives the agent name, instructions, date and current task. Agent
 
 ### Conversations
 
-Opening an agent opens its conversation. The first message to a model creates the agent in the same transaction that reserves the quota, so a refusal leaves nothing behind. Each message is one execution and spends one unit of `AGENT_DAILY_LIMIT`.
+Opening an agent opens its conversation. The first message to a model creates the agent in the same transaction that reserves the quota, so a refusal leaves nothing behind. Each message is one execution and spends one unit of `AGENT_DAILY_LIMIT`. The browser gives each message an ID, unique per agent in `agent_execution.message_id`. When the connection drops and the same text is sent again from the open page, the server returns the existing run and charges nothing.
 
 The provider receives up to six previous exchanges of the current conversation. Scheduled reports are left out. **Nova conversa** starts a new context and keeps the earlier runs in the history.
 

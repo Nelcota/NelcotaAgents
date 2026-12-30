@@ -10,6 +10,7 @@ import {
   smallint,
   text,
   timestamp,
+  uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
 
@@ -53,6 +54,8 @@ export const executions = pgTable(
     agentId: uuid("agent_id")
       .notNull()
       .references(() => agents.id, { onDelete: "cascade" }),
+    // Chosen by the browser, so a message sent again finds its run. Empty in routines and old runs.
+    messageId: uuid("message_id"),
     prompt: text().notNull(),
     scheduled: boolean().notNull(),
     started: timestamp({ withTimezone: true }).defaultNow().notNull(),
@@ -62,6 +65,7 @@ export const executions = pgTable(
   (row) => [
     index("agent_execution_idx").on(row.agentId, row.started),
     index("execution_time_idx").on(row.started),
+    uniqueIndex("agent_execution_message_idx").on(row.agentId, row.messageId),
   ],
 );
 

@@ -9,6 +9,7 @@ import { createTestDatabase } from "../database/test-database";
 import { starter } from "./cast/design";
 import { readTalk, renewTalk } from "./conversation.server";
 import { MAX_AGENTS, talkCommand } from "./model";
+import { remaining } from "./quota.server";
 import { listAgents } from "./repository.server";
 import { beginTalk, execute } from "./runner.server";
 
@@ -34,7 +35,7 @@ async function fixture() {
   return context;
 }
 
-const hello = { model: "Lume", message: "Sell coffee" } as const;
+const hello = { model: "Lume", message: "Sell coffee", messageId: crypto.randomUUID() } as const;
 
 test("the first message turns a model into an agent that already answers", async () => {
   const { database: db, close } = await fixture();
@@ -125,9 +126,53 @@ test("repeated first messages keep a single agent", async () => {
   const { database: db, close } = await fixture();
   try {
     const { config } = createConfig();
-    const replies = await Promise.all([1, 2, 3].map(() => beginTalk(db, "first", hello, config)));
+    const replies = await Promise.all(
+      [1, 2, 3].map(() =>
+        beginTalk(db, "first", { ...hello, messageId: crypto.randomUUID() }, config),
+      ),
+    );
     expect(replies.some(({ ok }) => ok)).toBe(true);
     expect(await db.$count(agents)).toBe(1);
+  } finally {
+    await close();
+  }
+});
+
+test("a message sent again returns its first answer and spends the quota once", async () => {
+  const { database: db, close } = await fixture();
+  try {
+    const { config, heard } = createConfig({ personal: 2 });
+    const replies = await Promise.all([1, 2, 3].map(() => beginTalk(db, "first", hello, config)));
+    expect(replies.map(({ ok }) => ok)).toEqual([true, true, true]);
+    expect(new Set(replies.map((reply) => JSON.stringify(reply))).size).toBe(1);
+    expect(heard).toHaveLength(1);
+
+    const [agent] = await listAgents(db, "first");
+    const id = String(agent?.id);
+    const messageId = crypto.randomUUID();
+    const job = { owner: "first", id, message: "And now?", messageId, scheduled: false };
+    const answered = await execute(db, job, config);
+    // The quota is over, but nothing new is being asked.
+    expect(await remaining(db, "first", config)).toBe(0);
+    expect(await execute(db, job, config)).toEqual(answered);
+    expect(heard).toHaveLength(2);
+    expect(await db.$count(executions)).toBe(2);
+
+    const other = { ...job, messageId: crypto.randomUUID() };
+    expect((await execute(db, other, config)).ok).toBe(false);
+    expect((await execute(db, { ...job, owner: "second" }, config)).ok).toBe(false);
+  } finally {
+    await close();
+  }
+});
+
+test("the same message in two agents is two messages", async () => {
+  const { database: db, close } = await fixture();
+  try {
+    const { config, heard } = createConfig();
+    await beginTalk(db, "first", hello, config);
+    await beginTalk(db, "first", { ...hello, model: "Nilo" }, config);
+    expect(heard).toHaveLength(2);
   } finally {
     await close();
   }
@@ -204,11 +249,17 @@ test("nobody reads, renews or continues the conversation of another account", as
 
 test("messages must exist and models must be known", () => {
   const id = crypto.randomUUID();
+  const said = { action: "say", id, message: "Hi", messageId: id };
+  const begun = { action: "begin", model: "Lume", message: "Hi", messageId: id };
+  expect([said, begun].every((command) => talkCommand.safeParse(command).success)).toBe(true);
+
   const refused = [
-    { action: "say", id, message: "   " },
-    { action: "say", id: "1", message: "Hi" },
-    { action: "begin", model: "Other", message: "Hi" },
-    { action: "begin", model: "Lume", message: "a".repeat(2401) },
+    { ...said, message: "   " },
+    { ...said, id: "1" },
+    { ...said, messageId: undefined },
+    { ...said, messageId: "1" },
+    { ...begun, model: "Other" },
+    { ...begun, message: "a".repeat(2401) },
     { action: "read", id, owner: "first" },
   ];
   expect(refused.filter((command) => talkCommand.safeParse(command).success)).toEqual([]);

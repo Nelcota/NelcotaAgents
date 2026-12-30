@@ -16,7 +16,7 @@ const defaultConfig = {
   respond: complete,
 };
 type Config = typeof defaultConfig;
-type Job = { owner: string; id: string; message: string; scheduled: boolean };
+type Job = { owner: string; id: string; message: string; scheduled: boolean; messageId?: string };
 type Agent = typeof agents.$inferSelect;
 type Work = {
   ok: true;
@@ -27,7 +27,9 @@ type Work = {
   persona: string;
 };
 type Refusal = { ok: false; error: string };
-type Claim = Work | Refusal;
+// This message already has a run, so there is nothing to ask or to charge.
+type Repeated = { ok: true; id: string; runId: string; question?: never };
+type Claim = Work | Repeated | Refusal;
 
 const alone = "Execute a tarefa de forma independente. Entregue o resultado em texto";
 const talking =
@@ -45,6 +47,19 @@ async function isActive(tx: Tx, owner: string) {
   return actor !== undefined && actor.banned !== true;
 }
 
+async function findRepeated(tx: Tx, { id, messageId }: Job): Promise<Repeated | undefined> {
+  if (messageId === undefined) {
+    return undefined;
+  }
+
+  const [run] = await tx
+    .select({ runId: executions.id })
+    .from(executions)
+    .where(and(eq(executions.agentId, id), eq(executions.messageId, messageId)));
+
+  return run === undefined ? undefined : { ok: true, id, runId: run.runId };
+}
+
 async function claim(tx: Tx, job: Job, config: Config): Promise<Claim> {
   const where = owned(job.owner, job.id);
   const [agent] = await tx.select().from(agents).where(where).for("update");
@@ -54,6 +69,11 @@ async function claim(tx: Tx, job: Job, config: Config): Promise<Claim> {
 
   if (!(await isActive(tx, job.owner))) {
     return missing;
+  }
+
+  const repeated = await findRepeated(tx, job);
+  if (repeated !== undefined) {
+    return repeated;
   }
 
   if ((await tx.$count(executions, runningIn(job.id))) > 0) {
@@ -90,6 +110,7 @@ async function record(tx: Tx, job: Job, agent: Agent, allowed: boolean): Promise
     .insert(executions)
     .values({
       agentId: agent.id,
+      messageId: job.messageId,
       prompt: question,
       scheduled: job.scheduled,
       // The default is the start of the transaction, which may have waited for a new conversation.
@@ -125,7 +146,8 @@ async function claimModel(tx: Tx, owner: string, begin: Begin, config: Config): 
     .where(and(eq(agents.ownerId, owner), eq(agents.model, name)))
     .orderBy(desc(agents.createdAt))
     .limit(1);
-  const job = { owner, message: begin.message, scheduled: false };
+  const { message, messageId } = begin;
+  const job = { owner, message, messageId, scheduled: false };
   if (existing !== undefined) {
     return claim(tx, { ...job, id: existing.id }, config);
   }
@@ -182,7 +204,11 @@ export async function rehearse(
   return { ok: true, answer: result.answer + (result.truncated ? cut : ""), available };
 }
 
-async function answer(db: Database, work: Work, config: Config, key: string): Promise<Reply> {
+async function answer(db: Database, work: Claim, config: Config, key: string): Promise<Reply> {
+  if (!work.ok || work.question === undefined) {
+    return work;
+  }
+
   const { question, history, persona, runId, id } = work;
   const result = await config.respond({ question, history }, key, fetch, persona);
   const note = result.ok && result.truncated ? cut : "";
@@ -205,7 +231,7 @@ export async function execute(db: Database, job: Job, config = defaultConfig): P
 
   const work = await db.transaction((tx) => claim(tx, job, config));
 
-  return work.ok ? answer(db, work, config, key) : work;
+  return answer(db, work, config, key);
 }
 
 export async function beginTalk(
@@ -221,7 +247,7 @@ export async function beginTalk(
 
   const work = await db.transaction((tx) => claimModel(tx, owner, begin, config));
 
-  return work.ok ? answer(db, work, config, key) : work;
+  return answer(db, work, config, key);
 }
 
 export async function runDue(db: Database, config = defaultConfig) {
