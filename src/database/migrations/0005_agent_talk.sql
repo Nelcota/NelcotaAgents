@@ -1,0 +1,1 @@
+ALTER TABLE "agent" ADD COLUMN "talk_since" timestamp with time zone DEFAULT now() NOT NULL;

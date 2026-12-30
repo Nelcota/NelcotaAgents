@@ -36,6 +36,20 @@
       "when": 1798647503833,
       "tag": "0004_agent_days",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798649012208,
+      "tag": "0005_agent_talk",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798649806446,
+      "tag": "0006_agent_model",
+      "breakpoints": true
     }
   ]
 }

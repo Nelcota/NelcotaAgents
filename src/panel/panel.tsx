@@ -52,7 +52,11 @@ export function Panel({ account, initialCollapsed, section: requested }: PanelPr
       }
 
       main.current?.parentElement?.scrollTo(0, 0);
-      main.current?.querySelector("h1")?.focus({ preventScroll: true });
+      // On a touch screen the cursor would open the keyboard over the page.
+      const typing = window.matchMedia("(pointer: fine)").matches;
+      const start = main.current?.querySelector<HTMLElement>("[data-start]");
+      const title = main.current?.querySelector("h1");
+      (typing ? (start ?? title) : title)?.focus({ preventScroll: true });
     });
 
     return () => cancelAnimationFrame(frame);

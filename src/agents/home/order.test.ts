@@ -16,6 +16,7 @@ function createAgent(fields: Partial<Profile>): Profile {
     paused: false,
     nextAt: null,
     failed: false,
+    model: null,
     ...fields,
   };
 }

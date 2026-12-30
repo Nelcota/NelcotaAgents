@@ -1,5 +1,5 @@
 import { useNavigate } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { type Dispatch, type SetStateAction, useEffect, useLayoutEffect, useRef } from "react";
 
 import {
   Command,
@@ -32,8 +32,10 @@ const settingsKeywords = accountSections.flatMap((key) => [
   ...pages[key].keywords.split(" "),
 ]);
 
-function useFinder() {
-  const [open, setOpen] = useState(false);
+type FinderProps = { isAdmin: boolean; open: boolean; setOpen: Dispatch<SetStateAction<boolean>> };
+
+function useFinder({ open, setOpen }: Omit<FinderProps, "isAdmin">) {
+  const opener = useRef<HTMLElement>(null);
   const navigate = useNavigate({ from: "/painel" });
   useEffect(() => {
     function shortcut(event: KeyboardEvent) {
@@ -50,18 +52,30 @@ function useFinder() {
     window.addEventListener("keydown", shortcut);
 
     return () => window.removeEventListener("keydown", shortcut);
-  }, []);
+  }, [setOpen]);
 
   function select(section: MenuSection) {
     setOpen(false);
     navigate(panelTarget(section)).catch(() => window.location.assign("/painel"));
   }
 
-  return { open, setOpen, select };
+  // The search opens from the menu, the top bar or the keyboard, and returns to where it was.
+  useLayoutEffect(() => {
+    if (open && document.activeElement instanceof HTMLElement) {
+      opener.current = document.activeElement;
+    }
+  }, [open]);
+
+  function restore(event: Event) {
+    event.preventDefault();
+    opener.current?.focus({ preventScroll: true });
+  }
+
+  return { select, restore };
 }
 
-export function Finder({ isAdmin }: { isAdmin: boolean }) {
-  const { open, setOpen, select } = useFinder();
+export function Finder({ isAdmin, open, setOpen }: FinderProps) {
+  const { select, restore } = useFinder({ open, setOpen });
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -74,7 +88,11 @@ export function Finder({ isAdmin }: { isAdmin: boolean }) {
         <Search aria-hidden="true" />
       </DialogTrigger>
 
-      <DialogContent className="panel-dialog finder" aria-describedby={undefined}>
+      <DialogContent
+        className="panel-dialog finder"
+        aria-describedby={undefined}
+        onCloseAutoFocus={restore}
+      >
         <DialogTitle className="visually-hidden">Buscar no painel</DialogTitle>
         <Command label="Buscar no painel">
           <div className="find-input">

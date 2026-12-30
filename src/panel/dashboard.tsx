@@ -2,7 +2,7 @@ import { Link } from "@tanstack/react-router";
 
 import { Button } from "@/components/ui/button";
 
-import { Launcher } from "../agents/launcher";
+import { TalkOverview } from "../agents/chat/overview";
 import { MAX_AGENTS } from "../agents/model";
 import { ArrowRight, ArrowUpRight, Settings } from "../icons/navigation";
 import { Laptop, Smartphone } from "../icons/people";
@@ -78,7 +78,7 @@ function CurrentSession({ account }: Props) {
 export function Overview({ account }: Props) {
   const [first] = displayName(account).split(/\s+/);
   if (account.agents.length < MAX_AGENTS) {
-    return <Launcher firstName={first ?? displayName(account)} />;
+    return <TalkOverview firstName={first ?? displayName(account)} agents={account.agents} />;
   }
 
   const today = new Date(account.asOf).toLocaleDateString("pt-BR", {

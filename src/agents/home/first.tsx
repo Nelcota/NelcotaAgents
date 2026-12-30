@@ -7,7 +7,7 @@ export function FirstAgent() {
   return (
     <section className="first-agent">
       <h2>Quem vai te ajudar primeiro?</h2>
-      <p>Escolha um agente quase pronto. Você ajusta o que quiser antes de criar.</p>
+      <p>Escolha e comece a conversar. Você ajusta o que quiser depois.</p>
       <ul>
         {presets.map(({ name, appearance, wish, pitch }) => (
           <li key={name}>
@@ -16,12 +16,11 @@ export function FirstAgent() {
             <p>{pitch}</p>
             <Link
               to="/painel"
-              search={{ aba: "agentes", criar: name }}
-              state={{ openedEditor: true }}
+              search={{ aba: "agentes", modelo: name }}
               className="ag-btn"
-              aria-label={`Começar com ${name}: ${wish}`}
+              aria-label={`Conversar com ${name}: ${wish}`}
             >
-              Começar com {name}
+              Conversar com {name}
             </Link>
           </li>
         ))}

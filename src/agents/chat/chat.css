@@ -1,0 +1,378 @@
+.workspace .panel-main:has(> .talk) {
+  height: 100%;
+  max-width: none;
+  padding-block: 0 max(12px, env(safe-area-inset-bottom));
+}
+.talk {
+  --dock: 43rem;
+  position: relative;
+  display: grid;
+  grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
+  height: 100%;
+  min-height: 420px;
+  color: var(--text);
+}
+.talk[data-tuning] {
+  grid-template-columns: minmax(0, 1fr) 280px;
+  column-gap: var(--panel-pad);
+}
+.talk > .stage-dock {
+  grid-area: 2 / 1;
+}
+.talk-body {
+  grid-area: 1 / 1;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--tag) transparent;
+  padding-block: 56px 20px;
+}
+.talk-bar {
+  position: absolute;
+  z-index: 1;
+  top: 10px;
+  right: 0;
+  display: flex;
+  gap: 2px;
+}
+.talk[data-tuning] .talk-bar {
+  right: calc(280px + var(--panel-pad));
+}
+.talk-bar button {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 40px;
+  padding-inline: 12px;
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--soft);
+}
+.talk-bar .glyph {
+  width: 16px;
+  height: 16px;
+}
+.talk-hello,
+.talk-thread,
+.talk-jobs {
+  width: min(100%, var(--dock));
+  margin-inline: auto;
+}
+.talk-hello {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  min-height: 100%;
+  text-align: center;
+}
+.talk-hello .agent-portrait {
+  width: clamp(110px, 25dvh, 190px);
+}
+.talk-hello h2,
+.talk .talk-greeting {
+  font-size: clamp(1.45rem, 3.4cqw, 1.75rem);
+  font-weight: 380;
+  letter-spacing: -0.055em;
+  line-height: 1.2;
+}
+.talk-hello > p {
+  margin-top: 6px;
+  color: var(--faint);
+}
+.talk-hello ul,
+.talk-jobs ul,
+.talk-runs {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.talk-hello ul {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2px 10px;
+  width: min(100%, 31rem);
+  margin-top: clamp(14px, 3dvh, 26px);
+}
+.talk-hello li button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  min-height: 46px;
+  padding-inline: 14px;
+  border-radius: 12px;
+  color: var(--soft);
+  text-align: left;
+}
+.talk-hello li .glyph {
+  width: 15px;
+  height: 15px;
+  opacity: 0;
+}
+.talk .talk-greeting {
+  margin-bottom: clamp(22px, 5dvh, 40px);
+  text-align: center;
+}
+.talk-greeting span {
+  color: var(--faint);
+}
+.talk-jobs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 26px 30px;
+}
+.talk-jobs section {
+  display: grid;
+  grid-template-columns: 74px minmax(0, 1fr);
+  align-items: start;
+  column-gap: 14px;
+}
+.talk-jobs .agent-portrait {
+  width: 74px;
+}
+.talk-jobs h3 {
+  margin: 0;
+  padding: 6px 10px 2px;
+  font-weight: 500;
+}
+.talk-jobs li button {
+  width: 100%;
+  min-height: 36px;
+  padding-inline: 10px;
+  border-radius: 9px;
+  color: var(--faint);
+  text-align: left;
+}
+.talk-thread {
+  display: grid;
+  gap: 22px;
+  font-size: 0.9375rem;
+}
+.talk-asked {
+  justify-self: end;
+  max-width: 82%;
+  padding: 11px 16px;
+  border-radius: 20px 20px 6px;
+  background: var(--row-active);
+  white-space: pre-wrap;
+}
+.talk-answer {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr);
+  gap: 12px;
+  line-height: 1.6;
+}
+.talk-answer .agent-portrait {
+  width: 34px;
+}
+.talk-answer p {
+  padding-top: 4px;
+  white-space: pre-wrap;
+}
+.talk-acting {
+  display: grid;
+  grid-template-columns: 132px minmax(0, 1fr);
+  align-items: center;
+  column-gap: 14px;
+  color: var(--faint);
+}
+.talk-acting .agent-portrait {
+  grid-row: 1 / 4;
+  width: 132px;
+}
+.talk-acting > p:first-of-type {
+  align-self: end;
+}
+.talk-acting > :last-child:not(p:first-of-type) {
+  align-self: start;
+}
+.talk-acting > p:only-of-type {
+  grid-row: 1 / 4;
+  align-self: center;
+}
+.talk-acting [role="alert"] {
+  color: var(--error);
+}
+.talk-born {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0 10px;
+  color: var(--faint);
+  font-size: 0.875rem;
+}
+.talk-quota {
+  min-height: 1.5em;
+  margin-top: 8px;
+  color: var(--faint);
+  font-size: 0.875rem;
+  text-align: center;
+}
+.talk .chat-input textarea {
+  padding-left: 12px;
+}
+.chat-input .talk-tool {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: auto;
+  padding-inline: 12px;
+  border-radius: var(--pill);
+}
+.talk-tool .glyph {
+  width: 16px;
+  height: 16px;
+}
+.talk-menu {
+  min-width: 232px;
+}
+.talk-menu [role="menuitem"] {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  color: var(--text);
+}
+.talk-menu .glyph {
+  width: 16px;
+  height: 16px;
+  color: var(--soft);
+}
+.talk-menu .agent-portrait {
+  width: 30px;
+}
+.talk-tune {
+  grid-area: 1 / 2 / -1 / 3;
+  overflow-y: auto;
+  margin-right: calc(-1 * var(--panel-pad));
+  margin-bottom: -12px;
+  padding: 10px 14px;
+  border-left: 1px solid var(--frame-edge);
+  background: var(--bg);
+}
+.talk-tune header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-left: 10px;
+}
+.talk-tune header h2 {
+  font-size: 1rem;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+.talk-tune > .agent-portrait {
+  width: 130px;
+  margin: 8px auto 12px;
+}
+.talk-tune > :is(a, button, .talk-routine) {
+  display: block;
+  width: 100%;
+  padding: 11px 10px;
+  border-radius: 10px;
+  text-align: left;
+}
+.talk-tune strong {
+  display: block;
+  font-weight: 500;
+}
+.talk-tune span {
+  color: var(--faint);
+}
+.talk-runs li + li {
+  border-top: 1px solid var(--line);
+}
+.talk-runs summary {
+  display: grid;
+  gap: 2px;
+  min-height: 44px;
+  padding-block: 12px;
+  cursor: pointer;
+}
+.talk-runs summary span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.talk-runs small {
+  color: var(--faint);
+  font-size: 0.875rem;
+}
+.talk-runs details p {
+  padding-bottom: 16px;
+  color: var(--soft);
+  white-space: pre-wrap;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .talk :is(.talk-bar, .talk-hello li, .talk-jobs li) button:enabled:hover,
+  .talk-tune > :is(a, button):hover {
+    background: var(--card);
+    color: var(--text);
+  }
+  .talk-hello li button:hover .glyph {
+    opacity: 1;
+  }
+}
+.talk-hello li button:focus-visible .glyph {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .talk :is(.talk-bar, .talk-hello li, .talk-jobs li) button {
+    transition:
+      background-color 150ms ease,
+      color 150ms ease;
+  }
+  .talk-answer[data-fresh],
+  .talk-acting,
+  .talk-tune {
+    animation: talk-in 240ms var(--ease-out);
+  }
+}
+@container (width < 46rem) {
+  .talk[data-tuning] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .talk[data-tuning] .talk-bar {
+    right: 0;
+  }
+  .talk-tune {
+    z-index: 2;
+    grid-area: 1 / 1 / -1 / 2;
+    margin: 0;
+    border: 0;
+  }
+}
+@container (width < 35rem) {
+  .talk-hello ul,
+  .talk-jobs {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .talk-acting {
+    grid-template-columns: 96px minmax(0, 1fr);
+  }
+  .talk-acting .agent-portrait {
+    width: 96px;
+  }
+  .talk-tool span {
+    display: none;
+  }
+}
+@media (pointer: coarse) {
+  .talk-jobs li button {
+    min-height: 44px;
+  }
+}
+
+@keyframes talk-in {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+  }
+}
+
+.talk :focus-visible:not(textarea),
+.sidebar :focus-visible {
+  outline-color: var(--soft);
+}

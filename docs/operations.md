@@ -73,6 +73,12 @@ Both `bun run dev` and `bun run preview` include the scheduler. The [worker](../
 
 The provider receives the agent name, instructions, date and current task. Agents produce text only. PostgreSQL stores the agent definition and run history until deletion. The interface shows the last 20 results. Deleting an agent keeps its daily usage counts.
 
+### Conversations
+
+Opening an agent opens its conversation. The first message to a model creates the agent in the same transaction that reserves the quota, so a refusal leaves nothing behind. Each message is one execution and spends one unit of `AGENT_DAILY_LIMIT`.
+
+The provider receives up to six previous exchanges of the current conversation. Scheduled reports are left out. **Nova conversa** starts a new context and keeps the earlier runs in the history.
+
 ### Voice input
 
 The microphone in the message box records in the browser and never sends a message by itself. Speech is cut at the pauses, converted to 16 kHz WAV and sent to the DeepSeek speech to text endpoint through a same-origin server function. The current stretch is sent again while it grows, so the text can follow the voice. A recording lasts up to two minutes.

@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { castDesign } from "./cast/design";
 import { flowerDesign } from "./flower/design";
+import { presets } from "./presets";
 
 export const MAX_AGENTS = 12;
 export const MAX_NAME = 42;
@@ -38,16 +39,29 @@ export const agentCommand = z.discriminatedUnion("action", [
   }),
   z.strictObject({ action: z.literal("history"), id: z.uuid() }),
 ]);
+const spoken = z.string().trim().min(1).max(MAX_TASK);
+export const talkCommand = z.discriminatedUnion("action", [
+  z.strictObject({ action: z.literal("read"), id: z.uuid() }),
+  z.strictObject({ action: z.literal("renew"), id: z.uuid() }),
+  z.strictObject({ action: z.literal("say"), id: z.uuid(), message: spoken }),
+  z.strictObject({
+    action: z.literal("begin"),
+    model: z.enum(presets.map(({ name }) => name)),
+    message: spoken,
+  }),
+]);
 export type Look = z.infer<typeof design>;
 export type Definition = z.infer<typeof definition>;
 export type Draft = z.infer<typeof draft>;
 export type Command = z.infer<typeof agentCommand>;
+export type TalkCommand = z.infer<typeof talkCommand>;
 export type Profile = Definition & {
   id: string;
   paused: boolean;
   nextAt: string | null;
   // The most recent run did not finish.
   failed: boolean;
+  model: string | null;
 };
 export type Result = {
   id: string;

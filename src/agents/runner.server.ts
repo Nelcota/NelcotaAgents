@@ -1,12 +1,14 @@
-import { and, asc, eq, gt, lte } from "drizzle-orm";
+import { and, asc, desc, eq, lte } from "drizzle-orm";
 
 import { complete } from "../assistant/deepseek.server";
 import type { Database } from "../database/client.server";
 import { agents, executions } from "../database/schema/agents";
 import { user } from "../database/schema/auth";
-import { type Draft, type Rehearsal, type Reply, RUN_EXPIRY_MS } from "./model";
-import { limits, quotaError, remaining, reserve } from "./quota.server";
-import { missing, nextTime, owned, type Tx } from "./repository.server";
+import { recentTurns } from "./conversation.server";
+import type { Draft, Rehearsal, Reply, TalkCommand } from "./model";
+import { presets } from "./presets";
+import { holdQuota, limits, quotaError, remaining, reserve } from "./quota.server";
+import { addAgent, missing, nextTime, owned, runningIn, type Tx } from "./repository.server";
 
 const defaultConfig = {
   ...limits,
@@ -15,13 +17,26 @@ const defaultConfig = {
 };
 type Config = typeof defaultConfig;
 type Job = { owner: string; id: string; message: string; scheduled: boolean };
-type Claim =
-  { ok: true; runId: string; question: string; persona: string } | { ok: false; error: string };
+type Agent = typeof agents.$inferSelect;
+type Work = {
+  ok: true;
+  id: string;
+  runId: string;
+  question: string;
+  history: Awaited<ReturnType<typeof recentTurns>>;
+  persona: string;
+};
+type Refusal = { ok: false; error: string };
+type Claim = Work | Refusal;
 
-function personaOf({ name, instructions }: Pick<Draft, "name" | "instructions">) {
+const alone = "Execute a tarefa de forma independente. Entregue o resultado em texto";
+const talking =
+  "Converse com a pessoa e use o que ela já contou. Entregue o que ela pedir em texto e só pergunte o que for indispensável";
+
+function personaOf({ name, instructions }: Pick<Draft, "name" | "instructions">, manner = alone) {
   const today = new Date().toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
 
-  return `Você é ${name}. Hoje é ${today}. Execute a tarefa de forma independente. Entregue o resultado em texto, sem alegar ações externas.\n${instructions}`;
+  return `Você é ${name}. Hoje é ${today}. ${manner}, sem alegar ações externas.\n${instructions}`;
 }
 
 async function isActive(tx: Tx, owner: string) {
@@ -41,12 +56,7 @@ async function claim(tx: Tx, job: Job, config: Config): Promise<Claim> {
     return missing;
   }
 
-  const active = and(
-    eq(executions.agentId, job.id),
-    eq(executions.status, "running"),
-    gt(executions.started, new Date(Date.now() - RUN_EXPIRY_MS)),
-  );
-  if ((await tx.$count(executions, active)) > 0) {
+  if ((await tx.$count(executions, runningIn(job.id))) > 0) {
     return { ok: false, error: "Já existe uma execução em andamento." };
   }
 
@@ -64,34 +74,72 @@ async function claim(tx: Tx, job: Job, config: Config): Promise<Claim> {
   return start(tx, job, config, agent);
 }
 
-async function start(
-  tx: Tx,
-  job: Job,
-  config: Config,
-  agent: typeof agents.$inferSelect,
-): Promise<Claim> {
-  const question = job.message === "" ? agent.task : job.message;
+async function start(tx: Tx, job: Job, config: Config, agent: Agent): Promise<Claim> {
   const allowed = await reserve(tx, job.owner, config);
-  const error = quotaError;
   if (!allowed && !job.scheduled) {
-    return { ok: false, error };
+    return { ok: false, error: quotaError };
   }
 
+  return record(tx, job, agent, allowed);
+}
+
+async function record(tx: Tx, job: Job, agent: Agent, allowed: boolean): Promise<Claim> {
+  const question = job.message === "" ? agent.task : job.message;
+  const history = job.scheduled ? [] : await recentTurns(tx, agent);
   const [run] = await tx
     .insert(executions)
     .values({
-      agentId: job.id,
+      agentId: agent.id,
       prompt: question,
       scheduled: job.scheduled,
       status: allowed ? "running" : "failed",
-      output: allowed ? "" : error,
+      output: allowed ? "" : quotaError,
     })
     .returning({ id: executions.id });
   if (!allowed || run === undefined) {
-    return { ok: false, error };
+    return { ok: false, error: quotaError };
   }
 
-  return { ok: true, runId: run.id, question, persona: personaOf(agent) };
+  const persona = personaOf(agent, job.scheduled ? alone : talking);
+
+  return { ok: true, id: agent.id, runId: run.id, question, history, persona };
+}
+
+type Begin = Omit<Extract<TalkCommand, { action: "begin" }>, "action">;
+
+// The first message turns a model into an agent. The quota comes first, so a refusal
+// leaves no empty agent, and a repeated request finds the agent instead of adding another.
+async function claimModel(tx: Tx, owner: string, begin: Begin, config: Config): Promise<Claim> {
+  const preset = presets.find(({ name }) => name === begin.model);
+  await tx.select({ id: user.id }).from(user).where(eq(user.id, owner)).for("update");
+  if (preset === undefined || !(await isActive(tx, owner))) {
+    return missing;
+  }
+
+  const { name, appearance, instructions, task } = preset;
+  const [existing] = await tx
+    .select({ id: agents.id })
+    .from(agents)
+    .where(and(eq(agents.ownerId, owner), eq(agents.model, name)))
+    .orderBy(desc(agents.createdAt))
+    .limit(1);
+  const job = { owner, message: begin.message, scheduled: false };
+  if (existing !== undefined) {
+    return claim(tx, { ...job, id: existing.id }, config);
+  }
+
+  await holdQuota(tx);
+  if ((await remaining(tx, owner, config)) === 0) {
+    return { ok: false, error: quotaError };
+  }
+
+  const values = { name, appearance, instructions, task, model: name, days: [], time: "09:00" };
+  const added = await addAgent(tx, owner, values);
+  if (!added.ok) {
+    return added;
+  }
+
+  return claim(tx, { ...job, id: added.id }, config);
 }
 
 const unconfigured = {
@@ -132,22 +180,9 @@ export async function rehearse(
   return { ok: true, answer: result.answer + (result.truncated ? cut : ""), available };
 }
 
-export async function execute(db: Database, job: Job, config = defaultConfig): Promise<Reply> {
-  if (config.key === undefined || config.key === "") {
-    return unconfigured;
-  }
-
-  const work = await db.transaction((tx) => claim(tx, job, config));
-  if (!work.ok) {
-    return work;
-  }
-
-  const result = await config.respond(
-    { question: work.question, history: [] },
-    config.key,
-    fetch,
-    work.persona,
-  );
+async function answer(db: Database, work: Work, config: Config, key: string): Promise<Reply> {
+  const { question, history, persona, runId, id } = work;
+  const result = await config.respond({ question, history }, key, fetch, persona);
   const note = result.ok && result.truncated ? cut : "";
   await db
     .update(executions)
@@ -155,9 +190,36 @@ export async function execute(db: Database, job: Job, config = defaultConfig): P
       status: result.ok ? "done" : "failed",
       output: result.ok ? result.answer + note : result.error,
     })
-    .where(eq(executions.id, work.runId));
+    .where(eq(executions.id, runId));
 
-  return { ok: true, id: job.id, runId: work.runId };
+  return { ok: true, id, runId };
+}
+
+export async function execute(db: Database, job: Job, config = defaultConfig): Promise<Reply> {
+  const { key } = config;
+  if (key === undefined || key === "") {
+    return unconfigured;
+  }
+
+  const work = await db.transaction((tx) => claim(tx, job, config));
+
+  return work.ok ? answer(db, work, config, key) : work;
+}
+
+export async function beginTalk(
+  db: Database,
+  owner: string,
+  begin: Begin,
+  config = defaultConfig,
+): Promise<Reply> {
+  const { key } = config;
+  if (key === undefined || key === "") {
+    return unconfigured;
+  }
+
+  const work = await db.transaction((tx) => claimModel(tx, owner, begin, config));
+
+  return work.ok ? answer(db, work, config, key) : work;
 }
 
 export async function runDue(db: Database, config = defaultConfig) {

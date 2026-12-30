@@ -24,9 +24,14 @@ export async function remaining(db: Database | Tx, owner: string, config = limit
   return Math.max(0, Math.min(config.project - read("project"), config.personal - read(personal)));
 }
 
+// Released when the transaction ends, so nobody else can spend what was just checked.
+export async function holdQuota(tx: Tx) {
+  await tx.execute(sql`select pg_advisory_xact_lock(4723824)`);
+}
+
 export async function reserve(tx: Tx, owner: string, config: typeof limits) {
   // Hold this lock only until the job is registered, before the network request.
-  await tx.execute(sql`select pg_advisory_xact_lock(4723824)`);
+  await holdQuota(tx);
   if ((await remaining(tx, owner, config)) === 0) {
     return false;
   }

@@ -14,6 +14,12 @@ export const presets = [
     role: "Planejamento",
     wish: "Organizar meu dia",
     pitch: "Eu transformo suas metas em um plano simples.",
+    functions: [
+      { label: "Planejar meu dia", text: "Planeje meu dia. Tenho estas tarefas: " },
+      { label: "Organizar prioridades", text: "Organize por prioridade: " },
+      { label: "Montar um cronograma", text: "Monte um cronograma para " },
+      { label: "Dividir uma tarefa", text: "Divida em passos pequenos: " },
+    ],
     description: "Transforma objetivos em um plano prático para o dia.",
     instructions:
       "Você é um parceiro de planejamento. Priorize o que traz mais resultado e proponha passos pequenos e concretos.",
@@ -32,6 +38,12 @@ export const presets = [
     role: "Aprendizado",
     wish: "Aprender algo novo",
     pitch: "Eu explico um assunto por vez, com exemplos.",
+    functions: [
+      { label: "Explicar um assunto", text: "Me explique de um jeito simples: " },
+      { label: "Resumir um texto", text: "Resuma este texto: " },
+      { label: "Criar exercícios", text: "Crie três exercícios sobre " },
+      { label: "Testar meus conhecimentos", text: "Faça perguntas para testar o que sei sobre " },
+    ],
     description: "Ensina um conceito por vez com exemplos e exercícios.",
     instructions:
       "Você é uma tutora paciente. Ensine com analogias simples e use o dia do mês para variar o tema.",
@@ -50,6 +62,12 @@ export const presets = [
     role: "Roteiro do vídeo",
     wish: "Escrever roteiros",
     pitch: "Eu monto o vídeo de vendas do seu produto.",
+    functions: [
+      { label: "Criar um roteiro", text: "Crie um roteiro de vídeo para vender " },
+      { label: "Melhorar a abertura", text: "Melhore esta abertura: " },
+      { label: "Revisar meu roteiro", text: "Revise este roteiro: " },
+      { label: "Trabalhar objeções", text: "Responda a estas dúvidas de compra: " },
+    ],
     description: "Transforma a proposta do seu produto em um roteiro de vendas.",
     instructions:
       "Você é roteirista de vídeos de vendas. Escreva em tom de conversa, com indicações de cena e uma chamada para ação. Marque dados ausentes entre colchetes e nunca invente depoimentos ou resultados.",
@@ -68,6 +86,12 @@ export const presets = [
     role: "Conteúdo",
     wish: "Criar posts",
     pitch: "Eu sugiro ideias, títulos e textos curtos.",
+    functions: [
+      { label: "Gerar ideias", text: "Me dê ideias de posts sobre " },
+      { label: "Escrever uma legenda", text: "Escreva uma legenda para " },
+      { label: "Planejar publicações", text: "Planeje as publicações da semana sobre " },
+      { label: "Adaptar um conteúdo", text: "Adapte este texto para um post: " },
+    ],
     description: "Cria ideias para posts, títulos e roteiros curtos.",
     instructions:
       "Você é um redator criativo. Escreva com naturalidade, exemplos específicos e sem clichês.",

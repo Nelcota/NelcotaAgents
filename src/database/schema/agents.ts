@@ -33,6 +33,10 @@ export const agents = pgTable(
     time: text().notNull(),
     paused: boolean().notNull().default(false),
     nextAt: timestamp("next_at", { withTimezone: true }),
+    // The model it came from. The name can change, so it does not identify the model.
+    model: text(),
+    // Where the current conversation starts. Earlier runs remain in the history.
+    talkSince: timestamp("talk_since", { withTimezone: true }).notNull().defaultNow(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (row) => [

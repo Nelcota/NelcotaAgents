@@ -14,23 +14,19 @@
 
     --frame-gap: 4px;
     padding: max(var(--frame-gap), env(safe-area-inset-top)) var(--frame-gap)
-      max(var(--frame-gap), env(safe-area-inset-bottom)) 0;
+      max(var(--frame-gap), env(safe-area-inset-bottom)) var(--frame-gap);
     background: var(--rail);
-    --left-corner: 0px;
-  }
-  .workspace:has(.sidebar[data-state="collapsed"]) {
-    --left-corner: 16px;
   }
   .workspace > .crumbs {
     border: 1px solid var(--frame-edge);
     border-bottom: 0;
-    border-radius: var(--left-corner) 16px 0 0;
+    border-radius: 0 16px 0 0;
   }
   .workspace > .panel-body {
     grid-column: 2;
     border: 1px solid var(--frame-edge);
     border-top: var(--divider) solid var(--line);
-    border-radius: 0 0 16px var(--left-corner);
+    border-radius: 0 0 16px;
   }
   .workspace > .crumbs [data-slot="breadcrumb-list"] {
     padding-inline: var(--panel-pad);
