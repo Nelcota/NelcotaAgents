@@ -5,6 +5,7 @@ export type Mood = "idle" | "listening" | "working" | "done" | "failed" | "pause
 type Situation = {
   busy: boolean;
   draft: string;
+  speaking: boolean;
   // Only while the person has not moved on: a reaction belongs to one run and never repeats.
   outcome: Result["status"] | undefined;
   refused: boolean;
@@ -12,12 +13,13 @@ type Situation = {
   paused: boolean;
 };
 
-export function moodOf({ busy, draft, outcome, refused, available, paused }: Situation): Mood {
+export function moodOf(situation: Situation): Mood {
+  const { busy, draft, speaking, outcome, refused, available, paused } = situation;
   if (busy) {
     return "working";
   }
 
-  if (draft.trim() !== "") {
+  if (speaking || draft.trim() !== "") {
     return "listening";
   }
 

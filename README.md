@@ -22,7 +22,7 @@ Start with **Nilo** for daily planning, **Vega** for short lessons, **VSL** for 
 | Define the task                                                                                                                   | Design the mascot                                                                                                                    |
 | --------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
 | [![VSL workspace with options to draft or review a sales script](docs/screenshots/workspace.jpg)](docs/screenshots/workspace.jpg) | [![Nilo in the mascot editor with color swatches and a selection of hats](docs/screenshots/editor.jpg)](docs/screenshots/editor.jpg) |
-| Save a default prompt or give the agent a different task for a single run.                                                        | Pick one of six characters, its tool, colors and accessories, then export a transparent PNG.                                                         |
+| Save a default prompt, type or speak a different task for a single run.                                                           | Pick one of six characters, its tool, colors and accessories, then export a transparent PNG.                                                         |
 
 Run a task on demand, every day, on weekdays or on Mondays. The scheduler uses Brasília time. The mascot reacts to the run and shows the result below it. Open **Histórico** to read the last 20 results for an agent.
 

@@ -8,7 +8,8 @@
 2. Run `bun run db:migrate` once per deployment before starting the updated application. The web process never applies migrations.
 3. Build the app with `bun run build`. Run `bun run agents:worker` as a persistent process alongside the web server. Both processes need the same database, quota settings and server-only DeepSeek key.
 4. Configure a trusted client address source. The in-memory rate limiter runs per process. Clients share a bucket if the runtime cannot distinguish their addresses.
-5. On the first deployment, [assign the administrator role](#first-administrator) to a verified owner.
+5. Limit request bodies to 1 MB at the reverse proxy. The app checks each recording, but only after the body has been read.
+6. On the first deployment, [assign the administrator role](#first-administrator) to a verified owner.
 
 ## PostgreSQL
 
@@ -69,6 +70,14 @@ Both `bun run dev` and `bun run preview` include the scheduler. The [worker](../
 `AGENT_DAILY_LIMIT` (default 10 per account) and `AGENT_PROJECT_LIMIT` (default 100 across accounts) count manual and scheduled agent requests together. They reset at midnight in Brasília. Zero disables execution. Attempts count even if the provider fails. The limits count requests. Provider charges still depend on usage. The separate administrator chat has its own rate limit.
 
 The provider receives the agent name, instructions, date and current task. Agents produce text only. PostgreSQL stores the agent definition and run history until deletion. The interface shows the last 20 results. Deleting an agent keeps its daily usage counts.
+
+### Voice input
+
+The microphone in the message box records in the browser and never sends a message by itself. Speech is cut at the pauses, converted to 16 kHz WAV and sent to the DeepSeek speech to text endpoint through a same-origin server function. The current stretch is sent again while it grows, so the text can follow the voice. A recording lasts up to two minutes.
+
+`VOICE_DAILY_SECONDS` (default 3600 per account) and `VOICE_PROJECT_SECONDS` (default 18000 across accounts) limit the audio sent each day, repeated stretches included. They reset at midnight in Brasília. Zero disables voice input. The app does not store the audio. The provider's documentation does not say how long it keeps it.
+
+Browsers offer the microphone only on HTTPS or on the local computer.
 
 ### Administrator chat
 

@@ -6,6 +6,7 @@ import cast from "../agents/cast/cast.css?url";
 import scenes from "../agents/cast/scenes/scenes.css?url";
 import studio from "../agents/flower/studio.css?url";
 import assistant from "../assistant/assistant.css?url";
+import voice from "../voice/voice.css?url";
 import dashboard from "./dashboard.css?url";
 import motion from "./motion.css?url";
 import panel from "./panel.css?url";
@@ -22,6 +23,7 @@ export const panelStyles = [
   sidebar,
   dashboard,
   assistant,
+  voice,
   settings,
   users,
   reports,

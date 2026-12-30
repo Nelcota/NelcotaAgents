@@ -1,4 +1,4 @@
-import { type ReactElement, type ReactNode, useRef } from "react";
+import { type ReactElement, type ReactNode, type RefObject, useRef } from "react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -13,6 +13,10 @@ import type { Mood } from "../agents/cast/mood";
 import type { Look } from "../agents/model";
 import { AgentPortrait } from "../agents/portrait";
 import { ArrowUp, Plus } from "../icons/navigation";
+import { Microphone } from "../icons/work";
+import { join } from "../voice/model";
+import { Recorder } from "../voice/recorder";
+import { useVoice } from "../voice/use-voice";
 
 export function Introduction({
   look,
@@ -51,6 +55,7 @@ type ComposerProps = {
   locked?: boolean;
   disabled?: boolean;
   submit?: () => void;
+  speaking?: (on: boolean) => void;
   wrap?: (button: ReactElement) => ReactElement;
   error?: string;
   note?: ReactNode;
@@ -124,7 +129,27 @@ function Suggestions({
   );
 }
 
-export function Composer(props: ComposerProps) {
+function Speak({ disabled, speak }: { disabled: boolean; speak: () => void }) {
+  return (
+    <Button
+      type="button"
+      disabled={disabled}
+      aria-label="Falar"
+      title="Falar. A DeepSeek transcreve o áudio."
+      onClick={speak}
+    >
+      <Microphone />
+    </Button>
+  );
+}
+
+type FieldProps = ComposerProps & {
+  field: RefObject<HTMLTextAreaElement | null>;
+  insert: (text: string) => void;
+  speak: () => void;
+};
+
+function Writer(props: FieldProps) {
   const {
     draft,
     change,
@@ -136,14 +161,11 @@ export function Composer(props: ComposerProps) {
     disabled = false,
     submit,
     wrap,
+    field,
+    insert,
+    speak,
   } = props;
-  const field = useRef<HTMLTextAreaElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
-
-  function insert(text: string) {
-    change(text.slice(0, limit));
-    requestAnimationFrame(() => field.current?.focus());
-  }
 
   const button = (
     <Button
@@ -160,27 +182,68 @@ export function Composer(props: ComposerProps) {
   );
 
   return (
+    <>
+      <AddContext locked={locked} draft={draft} limit={limit} insert={insert} />
+      <InputGroupTextarea
+        ref={field}
+        aria-label={label}
+        rows={1}
+        value={draft}
+        placeholder={placeholder ?? "Escreva o que quiser"}
+        maxLength={limit}
+        readOnly={locked}
+        onChange={(event) => change(event.target.value)}
+        onKeyDown={(event) => {
+          if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
+            event.preventDefault();
+            trigger.current?.click();
+          }
+        }}
+      />
+      <Speak disabled={locked || draft.length >= limit} speak={speak} />
+      {wrap !== undefined ? wrap(button) : button}
+    </>
+  );
+}
+
+export function Composer(props: ComposerProps) {
+  const { draft, change, limit, locked = false, error, speaking } = props;
+  const field = useRef<HTMLTextAreaElement>(null);
+
+  function insert(text: string) {
+    change(text.slice(0, limit));
+    requestAnimationFrame(() => {
+      field.current?.focus();
+      field.current?.setSelectionRange(text.length, text.length);
+    });
+  }
+
+  const voice = useVoice({ write: (text) => insert(join(draft, text)), active: speaking });
+  const recording = voice.phase !== "off";
+
+  return (
     <div className="stage-dock">
-      <Suggestions {...props} insert={insert} />
-      <InputGroup className="chat-input">
-        <AddContext locked={locked} draft={draft} limit={limit} insert={insert} />
-        <InputGroupTextarea
-          ref={field}
-          aria-label={label}
-          rows={1}
-          value={draft}
-          placeholder={placeholder ?? "Escreva o que quiser"}
-          maxLength={limit}
-          readOnly={locked}
-          onChange={(event) => change(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
-              event.preventDefault();
-              trigger.current?.click();
-            }
-          }}
-        />
-        {wrap !== undefined ? wrap(button) : button}
+      <Suggestions
+        {...props}
+        locked={locked || recording}
+        error={voice.error !== "" ? voice.error : (error ?? "")}
+        insert={insert}
+      />
+      <output className="visually-hidden">{recording && "Gravando a sua fala."}</output>
+      <InputGroup
+        className="chat-input"
+        onKeyDown={(event) => {
+          if (recording && event.key === "Escape") {
+            voice.cancel();
+            requestAnimationFrame(() => field.current?.focus());
+          }
+        }}
+      >
+        {recording ? (
+          <Recorder voice={voice} draft={draft} />
+        ) : (
+          <Writer {...props} field={field} insert={insert} speak={voice.start} />
+        )}
       </InputGroup>
     </div>
   );
