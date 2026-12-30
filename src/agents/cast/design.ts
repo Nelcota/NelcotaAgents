@@ -69,10 +69,11 @@ export function castFrom(look: Flower): CastLook {
   };
 }
 
+// Each option draws a number and the highest wins, so none is favored by rounding.
 function pick<T extends readonly [unknown, ...unknown[]]>(options: T): T[number] {
-  return (
-    options[(crypto.getRandomValues(new Uint32Array(1))[0] ?? 0) % options.length] ?? options[0]
-  );
+  const draws = crypto.getRandomValues(new Uint32Array(options.length));
+
+  return options[draws.indexOf(Math.max(...draws))] ?? options[0];
 }
 
 export function randomCast(): CastLook {
