@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 
 import ui from "../../design/ui.css?url";
 import stylesheet from "../auth/access.css?url";
+import icons from "../icons/icons.css?url";
 
 export const Route = createRootRoute({
   head: () => ({
@@ -19,6 +20,7 @@ export const Route = createRootRoute({
     links: [
       { rel: "stylesheet", href: ui },
       { rel: "stylesheet", href: stylesheet },
+      { rel: "stylesheet", href: icons },
       { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
     ],
   }),

@@ -116,7 +116,7 @@ export const Upload = icon(
   </>,
 );
 
-export const Link = icon(
+export const Chain = icon(
   <>
     <path data-move="corner" d="M12.8 6.9l1.5-1.5a3.7 3.7 0 0 1 5.3 5.3l-3 3a3.7 3.7 0 0 1-5.3 0" />
     <path
@@ -161,7 +161,7 @@ export const Pin = icon(
       {...body}
       d="M9.3 3h5.4a1 1 0 0 1 1 1.1l-.6 4.7 2.9 3c1 1 .3 2.7-1.1 2.7H7.1c-1.4 0-2.1-1.7-1.1-2.7l2.9-3-.6-4.7a1 1 0 0 1 1-1.1z"
     />
-    <Stitch x={12} y={18.7} height={5.6} width={2.6} />
+    <Stitch outside x={12} y={18.7} height={5.6} width={2.6} />
   </g>,
 );
 

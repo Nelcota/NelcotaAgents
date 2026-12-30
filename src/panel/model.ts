@@ -3,18 +3,8 @@ import { z } from "zod";
 import { directoryQuery, isReport, reportQuery, reportSections } from "../admin/model";
 import { presets } from "../agents/presets";
 import type { readPanel } from "../auth/server/panel.server";
-import {
-  Bot,
-  Chart,
-  ChatBubble,
-  Clock,
-  Dashboard,
-  KeyRound,
-  MonitorSmartphone,
-  Settings,
-  ShieldCheck,
-  Users,
-} from "../glyphs";
+import { Bot, Chart, ChatBubble, Dashboard, Runs, Settings } from "../icons/navigation";
+import { KeyRound, MonitorSmartphone, ShieldCheck, Users } from "../icons/people";
 
 export type PanelData = NonNullable<Awaited<ReturnType<typeof readPanel>>>;
 export const accountSections = ["configuracoes", "seguranca", "sessoes"] as const;
@@ -63,7 +53,7 @@ export const pages = {
     icon: Chart,
     keywords: "métricas administração consumo cotas indicadores relatórios",
   },
-  execucoes: { label: "Execuções", icon: Clock, keywords: "histórico falhas agendadas desempenho" },
+  execucoes: { label: "Execuções", icon: Runs, keywords: "histórico falhas agendadas desempenho" },
   auditoria: {
     label: "Auditoria",
     icon: ShieldCheck,

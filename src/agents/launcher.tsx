@@ -3,7 +3,9 @@ import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
 
-import { ChatBubble, Refresh, Search } from "../glyphs";
+import { Edit, Refresh } from "../icons/actions";
+import { ChatBubble } from "../icons/navigation";
+import { ReviewText, Spark } from "../icons/work";
 import { panelTarget } from "../panel/model";
 import { Composer, Introduction } from "../panel/stage";
 import { Editor } from "./editor";
@@ -12,45 +14,59 @@ import { type Preset, presets } from "./presets";
 
 type Props = { preset: Preset; firstName?: never } | { firstName: string; preset?: never };
 
+const videoCards = [
+  {
+    icon: <ChatBubble />,
+    label: "Contar o que eu vendo",
+    description: "Uma frase já basta para começar.",
+    text: "Escreva um roteiro para vender ",
+  },
+  {
+    icon: <ReviewText />,
+    label: "Revisar um roteiro pronto",
+    description: "Encontre o que atrapalha a venda e reescreva os trechos.",
+    text: "Revise este roteiro de vendas e sugira melhorias.\n\n",
+  },
+];
+
+const blankCards = [
+  {
+    icon: <Spark />,
+    label: "Planejar meu dia",
+    description: "Organize as prioridades em blocos de tempo.",
+    text: presets[0].task,
+  },
+  {
+    icon: <ReviewText />,
+    label: "Revisar um texto",
+    description: "Deixe o texto mais claro e direto.",
+    text: "Revise o texto abaixo e sugira uma versão mais clara.\n\n",
+  },
+];
+
 function starterCards(preset?: Preset) {
-  return preset?.name === "VSL"
-    ? [
-        {
-          icon: <ChatBubble />,
-          label: "Contar o que eu vendo",
-          description: "Uma frase já basta para começar.",
-          text: "Escreva um roteiro para vender ",
-        },
-        {
-          icon: <Search />,
-          label: "Revisar um roteiro pronto",
-          description: "Encontre o que atrapalha a venda e reescreva os trechos.",
-          text: "Revise este roteiro de vendas e sugira melhorias.\n\n",
-        },
-      ]
-    : [
-        {
-          icon: <ChatBubble />,
-          label: preset !== undefined ? "Usar a tarefa sugerida" : "Planejar meu dia",
-          description:
-            preset !== undefined
-              ? "Veja o exemplo e adapte o pedido."
-              : "Organize as prioridades em blocos de tempo.",
-          text: preset?.task ?? presets[0].task,
-        },
-        {
-          icon: <Search />,
-          label: preset !== undefined ? "Personalizar a tarefa" : "Revisar um texto",
-          description:
-            preset !== undefined
-              ? "Comece pelo objetivo e pelo resultado que espera."
-              : "Deixe o texto mais claro e direto.",
-          text:
-            preset !== undefined
-              ? "Objetivo: \nResultado esperado: "
-              : "Revise o texto abaixo e sugira uma versão mais clara.\n\n",
-        },
-      ];
+  if (preset === undefined) {
+    return blankCards;
+  }
+
+  if (preset.name === "VSL") {
+    return videoCards;
+  }
+
+  return [
+    {
+      icon: <Spark />,
+      label: "Usar a tarefa sugerida",
+      description: "Veja o exemplo e adapte o pedido.",
+      text: preset.task,
+    },
+    {
+      icon: <Edit />,
+      label: "Personalizar a tarefa",
+      description: "Comece pelo objetivo e pelo resultado que espera.",
+      text: "Objetivo: \nResultado esperado: ",
+    },
+  ];
 }
 
 function greeting({ firstName, preset }: Props) {

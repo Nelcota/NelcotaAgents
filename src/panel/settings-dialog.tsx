@@ -5,7 +5,8 @@ import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogClose, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
-import { KeyRound, MonitorSmartphone, User, X } from "../glyphs";
+import { X } from "../icons/navigation";
+import { KeyRound, MonitorSmartphone, User } from "../icons/people";
 import { accountSearch, type AccountSection, accountSections, type PanelData } from "./model";
 import { Sessions } from "./overview";
 import { Profile, Security } from "./settings";

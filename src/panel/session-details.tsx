@@ -9,7 +9,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 
-import { X } from "../glyphs";
+import { X } from "../icons/navigation";
 import { formatDate, type PanelData } from "./model";
 
 type SessionProps = { session: PanelData["sessions"][number]; children: ReactElement };

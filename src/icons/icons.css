@@ -22,14 +22,14 @@
 }
 
 /* The current page has a solid silhouette with its details cut out. */
-[aria-current="page"] .glyph .glyph-surface {
+.nav-item[aria-current="page"] .glyph .glyph-surface {
   fill-opacity: 1;
 }
-[aria-current="page"] .glyph .glyph-surface ~ .glyph-inset,
-[aria-current="page"] .glyph .glyph-surface ~ [data-move] .glyph-inset {
+.nav-item[aria-current="page"] .glyph .glyph-surface ~ .glyph-inset,
+.nav-item[aria-current="page"] .glyph .glyph-surface ~ [data-move] .glyph-inset {
   fill: var(--row-active, var(--bg));
 }
-[aria-current="page"] .glyph .glyph-surface ~ .glyph-line {
+.nav-item[aria-current="page"] .glyph .glyph-surface ~ .glyph-line {
   stroke: var(--row-active, var(--bg));
 }
 

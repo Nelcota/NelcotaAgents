@@ -32,14 +32,24 @@ type StitchProps = {
   width?: number;
   turn?: number;
   move?: Move;
+  // Beside the silhouette instead of on it, so the solid state must not cut it out.
+  outside?: boolean;
 };
 
 // The stitch comes from the mascots' embroidered eyes: a solid pill about twice as tall as wide.
 // Each icon has it where the drawing needs a mark, and it is the part that moves.
-export function Stitch({ x, y, height = 6, width = 3, turn = 0, move }: StitchProps) {
+export function Stitch({
+  x,
+  y,
+  height = 6,
+  width = 3,
+  turn = 0,
+  move,
+  outside = false,
+}: StitchProps) {
   const pill = (
     <rect
-      className="glyph-inset"
+      className={outside ? undefined : "glyph-inset"}
       data-move={turn === 0 ? move : undefined}
       x={x - width / 2}
       y={y - height / 2}

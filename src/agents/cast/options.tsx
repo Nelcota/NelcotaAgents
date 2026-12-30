@@ -2,7 +2,7 @@ import { FieldLegend, FieldSet } from "@/components/ui/field";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 
-import { Ban } from "../../glyphs";
+import { Ban } from "../../icons/people";
 import { petals } from "../flower/design";
 import { Dye } from "../flower/dye";
 import { accents, bodies, type CastLook, details, hats, tools } from "./design";

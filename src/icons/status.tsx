@@ -24,8 +24,8 @@ export const Calendar = icon(
   <>
     <rect {...body} x="3" y="4.5" width="18" height="16.5" rx="4.5" />
     <path className="glyph-line" d="M7.5 12h9M7.5 16h5" />
-    <Stitch x={8} y={4.5} height={5} width={2.7} move="up" />
-    <Stitch x={16} y={4.5} height={5} width={2.7} move="up" />
+    <Stitch outside x={8} y={4.5} height={5} width={2.7} move="up" />
+    <Stitch outside x={16} y={4.5} height={5} width={2.7} move="up" />
   </>,
 );
 

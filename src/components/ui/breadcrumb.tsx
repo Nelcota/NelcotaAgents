@@ -1,7 +1,7 @@
 import { Slot } from "radix-ui";
 import * as React from "react";
 
-import { ChevronRight } from "@/glyphs";
+import { ChevronRight } from "@/icons/navigation";
 
 function Breadcrumb({ className, ...props }: React.ComponentProps<"nav">) {
   return <nav aria-label="breadcrumb" data-slot="breadcrumb" className={className} {...props} />;

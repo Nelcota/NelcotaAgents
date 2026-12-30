@@ -17,7 +17,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 
-import { CornerDownLeft, Search, X } from "../glyphs";
+import { CornerDownLeft, Search, X } from "../icons/navigation";
 import {
   accountSections,
   adminOnly,

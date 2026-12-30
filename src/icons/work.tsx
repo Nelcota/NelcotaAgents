@@ -55,7 +55,7 @@ export const Megaphone = icon(
       {...body}
       d="M5.5 8.5H10l7-3.7a1.5 1.5 0 0 1 2.2 1.3v11.3a1.5 1.5 0 0 1-2.2 1.3l-7-3.7H5.5A2.5 2.5 0 0 1 3 12.5V11a2.5 2.5 0 0 1 2.5-2.5z"
     />
-    <Stitch x={7.7} y={18.7} height={5} width={2.7} />
+    <Stitch outside x={7.7} y={18.7} height={5} width={2.7} />
   </g>,
 );
 
@@ -82,7 +82,7 @@ export const Code = icon(
 export const Idea = icon(
   <>
     <path {...body} d="M9.3 16.5c0-1.5-.8-2.3-1.6-3.2a6.3 6.3 0 1 1 8.6 0c-.8.9-1.6 1.7-1.6 3.2z" />
-    <Stitch x={12} y={20.5} height={6} width={2.6} turn={90} move="down" />
+    <Stitch outside x={12} y={20.5} height={6} width={2.6} turn={90} move="down" />
   </>,
 );
 
@@ -160,6 +160,6 @@ export const Accessory = icon(
       data-move="right"
       d="M13.8 10.3 18 7.2a1.9 1.9 0 0 1 3 1.5v6.6a1.9 1.9 0 0 1-3 1.5l-4.2-3.1"
     />
-    <Stitch x={12} y={12} height={7} width={4} />
+    <Stitch outside x={12} y={12} height={7} width={4} />
   </>,
 );

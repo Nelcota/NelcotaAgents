@@ -38,3 +38,12 @@ test("only the running icon moves without the pointer", () => {
   expect(looping.map(([name]) => name)).toEqual(["Running"]);
   expect(styles.match(/infinite/g)).toHaveLength(1);
 });
+
+test("the solid state keeps the parts drawn beside the silhouette", () => {
+  const beside = [people.User, people.Users, people.Laptop, navigation.Runs, navigation.Bell];
+  for (const Icon of beside) {
+    expect(renderToStaticMarkup(<Icon />)).not.toContain("glyph-inset");
+  }
+
+  expect(renderToStaticMarkup(<navigation.Bot />)).toContain("glyph-inset");
+});

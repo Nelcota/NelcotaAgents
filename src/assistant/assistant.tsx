@@ -14,7 +14,8 @@ import {
 } from "@/components/ui/message-scroller";
 
 import { presets } from "../agents/presets";
-import { ChatBubble, Refresh, Search } from "../glyphs";
+import { Refresh } from "../icons/actions";
+import { Idea, ReviewText } from "../icons/work";
 import type { PanelData } from "../panel/model";
 import { Composer, Introduction } from "../panel/stage";
 import { sendMessage } from "./actions";
@@ -23,13 +24,13 @@ import { MAX_ANSWER, MAX_HISTORY, MAX_PROMPT, type Turn } from "./model";
 type Exchange = Turn & { truncated: boolean };
 const starters = [
   {
-    icon: <ChatBubble />,
+    icon: <Idea />,
     label: "Organizar ideias",
     description: "Transforme anotações soltas em um plano de ação.",
     text: "Organize as ideias abaixo em um plano de ação.\n\n",
   },
   {
-    icon: <Search />,
+    icon: <ReviewText />,
     label: "Revisar um texto",
     description: "Ajuste o tom e deixe o texto mais claro.",
     text: "Revise o texto abaixo para deixá-lo mais claro e direto.\n\n",

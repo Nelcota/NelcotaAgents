@@ -12,7 +12,9 @@ import {
   TableRow,
 } from "@/components/ui/table";
 
-import { Calendar, ChevronLeft, ChevronRight, Download, Refresh } from "../../glyphs";
+import { Download, Refresh } from "../../icons/actions";
+import { ChevronLeft, ChevronRight } from "../../icons/navigation";
+import { Calendar } from "../../icons/status";
 import { formatDate, pages, type PanelData } from "../../panel/model";
 import { periods, type ReportQuery } from "../model";
 import { MetricsPage } from "./metrics";

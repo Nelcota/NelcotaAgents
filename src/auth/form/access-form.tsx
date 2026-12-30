@@ -3,7 +3,7 @@ import type { MouseEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { FieldSet } from "@/components/ui/field";
 
-import { ArrowRight, LogOut } from "../../glyphs";
+import { ArrowRight, LogOut } from "../../icons/navigation";
 import { CredentialsFields } from "./credentials-fields";
 import { Notice } from "./notice";
 import type { Mode } from "./submission";

@@ -10,7 +10,7 @@ export const User = icon(
       {...body}
       d="M4.5 18.7C4.5 16 7.8 14.5 12 14.5s7.5 1.5 7.5 4.2A2.3 2.3 0 0 1 17.2 21H6.8a2.3 2.3 0 0 1-2.3-2.3z"
     />
-    <Stitch x={12} y={7} height={9} width={6} move="up" />
+    <Stitch outside x={12} y={7} height={9} width={6} move="up" />
   </>,
 );
 
@@ -21,8 +21,8 @@ export const Users = icon(
       d="M2.5 18.8c0-2.5 2.7-4.3 6.5-4.3s6.5 1.8 6.5 4.3A2.2 2.2 0 0 1 13.3 21H4.7a2.2 2.2 0 0 1-2.2-2.2z"
     />
     <path d="M18 14.7c2.2.5 3.5 1.8 3.5 3.6 0 1.1-.6 1.9-1.7 2.2" />
-    <Stitch x={9} y={7.2} height={8.5} width={5.5} move="up" />
-    <Stitch x={17.5} y={8} height={6.5} width={4} move="up" />
+    <Stitch outside x={9} y={7.2} height={8.5} width={5.5} move="up" />
+    <Stitch outside x={17.5} y={8} height={6.5} width={4} move="up" />
   </>,
 );
 
@@ -84,7 +84,7 @@ export const Ban = icon(
 export const Laptop = icon(
   <>
     <path {...body} d="M4.5 15.5v-7a4 4 0 0 1 4-4h7a4 4 0 0 1 4 4v7z" />
-    <Stitch x={12} y={18.7} height={20.5} width={2.6} turn={90} move="down" />
+    <Stitch outside x={12} y={18.7} height={20.5} width={2.6} turn={90} move="down" />
   </>,
 );
 

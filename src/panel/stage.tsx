@@ -12,7 +12,7 @@ import { InputGroup, InputGroupTextarea } from "@/components/ui/input-group";
 import type { Mood } from "../agents/cast/mood";
 import type { Look } from "../agents/model";
 import { AgentPortrait } from "../agents/portrait";
-import { ArrowUp, Plus } from "../glyphs";
+import { ArrowUp, Plus } from "../icons/navigation";
 
 export function Introduction({
   look,

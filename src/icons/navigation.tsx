@@ -45,7 +45,7 @@ export const Runs = icon(
       d="M3 7.7a1.7 1.7 0 0 1 2.6-1.4l5 3.3a1.7 1.7 0 0 1 0 2.8l-5 3.3A1.7 1.7 0 0 1 3 14.3z"
     />
     <path d="M15 5.5h6M16.5 11H21" />
-    <Stitch x={15.7} y={18.5} height={10.6} width={2.8} turn={90} />
+    <Stitch outside x={15.7} y={18.5} height={10.6} width={2.8} turn={90} />
   </>,
 );
 
@@ -115,7 +115,7 @@ export const Bell = icon(
       {...body}
       d="M12 3a6.2 6.2 0 0 0-6.2 6.2v2.6c0 .7-.2 1.3-.6 1.9l-.7 1.1A1.5 1.5 0 0 0 5.8 17h12.4a1.5 1.5 0 0 0 1.3-2.2l-.7-1.1c-.4-.6-.6-1.2-.6-1.9V9.2A6.2 6.2 0 0 0 12 3z"
     />
-    <Stitch x={12} y={20.5} height={5.5} width={2.6} turn={90} />
+    <Stitch outside x={12} y={20.5} height={5.5} width={2.6} turn={90} />
   </g>,
 );
 
