@@ -321,20 +321,6 @@
     padding-top: 22px;
   }
 }
-@media (prefers-reduced-motion: no-preference) {
-  .settings-dialog[data-state="open"] {
-    animation: settings-enter 220ms var(--ease-out);
-  }
-  .panel-dialog.veil:has(+ .settings-dialog) {
-    animation: veil-menu 180ms var(--ease-out);
-  }
-}
-@keyframes settings-enter {
-  from {
-    transform: scale(0.97);
-    opacity: 0;
-  }
-}
 @container (width < 26rem) {
   .panel-actions button {
     width: 100%;

@@ -12,10 +12,22 @@ function CollapsibleTrigger({
   return <CollapsiblePrimitive.CollapsibleTrigger data-slot="collapsible-trigger" {...props} />;
 }
 
+// The stylesheet folds the content to the height that Radix measures.
+const fold: React.CSSProperties & { "--fold-height": string } = {
+  "--fold-height": "var(--radix-collapsible-content-height)",
+};
+
 function CollapsibleContent({
+  style,
   ...props
 }: React.ComponentProps<typeof CollapsiblePrimitive.CollapsibleContent>) {
-  return <CollapsiblePrimitive.CollapsibleContent data-slot="collapsible-content" {...props} />;
+  return (
+    <CollapsiblePrimitive.CollapsibleContent
+      data-slot="collapsible-content"
+      style={{ ...fold, ...style }}
+      {...props}
+    />
+  );
 }
 
 export { Collapsible, CollapsibleTrigger, CollapsibleContent };

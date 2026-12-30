@@ -6,6 +6,7 @@ import cast from "../agents/cast/cast.css?url";
 import studio from "../agents/flower/studio.css?url";
 import assistant from "../assistant/assistant.css?url";
 import dashboard from "./dashboard.css?url";
+import motion from "./motion.css?url";
 import panel from "./panel.css?url";
 import settings from "./settings.css?url";
 import sidebar from "./sidebar.css?url";
@@ -23,4 +24,5 @@ export const panelStyles = [
   users,
   reports,
   panel,
+  motion,
 ].map((href) => ({ rel: "stylesheet", href }));

@@ -1,6 +1,8 @@
 import { DropdownMenu as DropdownMenuPrimitive } from "radix-ui";
 import * as React from "react";
 
+import { cn } from "@/lib/utils";
+
 function DropdownMenu({ ...props }: React.ComponentProps<typeof DropdownMenuPrimitive.Root>) {
   return <DropdownMenuPrimitive.Root data-slot="dropdown-menu" {...props} />;
 }
@@ -13,6 +15,7 @@ function DropdownMenuTrigger({
 
 function DropdownMenuContent({
   className,
+  style,
   align = "start",
   sideOffset = 4,
   ...props
@@ -23,7 +26,8 @@ function DropdownMenuContent({
         data-slot="dropdown-menu-content"
         sideOffset={sideOffset}
         align={align}
-        className={className}
+        className={cn("floating", className)}
+        style={{ transformOrigin: "var(--radix-dropdown-menu-content-transform-origin)", ...style }}
         {...props}
       />
     </DropdownMenuPrimitive.Portal>

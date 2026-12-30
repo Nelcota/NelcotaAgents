@@ -104,7 +104,7 @@ The esbuild override pins the transitive version used by Drizzle Kit's legacy lo
 - `src/admin/` contains the directory, administrative actions, confirmation dialogs and project reports.
 - `src/agents/` contains the mascot editor, private routines, quotas and worker. In `cast/`, `layout.ts` places every piece in one frame, `paint.ts` draws it for still portraits and PNG files, and `cast.css` holds all motion, chosen by `data-mood`. `flower/` still draws the flowers saved before the cast. They keep their look until the person changes it in the editor.
 - `src/assistant/` contains the chat UI, input validation, authorization and server-side DeepSeek client.
-- `src/panel/` contains the dashboard navigation, account views and update handlers. `src/auth/server/panel.server.ts` selects the session details the browser can display.
+- `src/panel/` contains the dashboard navigation, account views and update handlers. `src/auth/server/panel.server.ts` selects the session details the browser can display. `motion.css` holds the movement of the sidebar, sections, menus and dialogs. The search opens from the keyboard and stays instant.
 - `src/auth/access.tsx` keeps the brand and artwork outside the transitioning panel. `credentials.ts` defines the validation rules shared by the browser and server.
 - `src/auth/form/` contains the form, notices and navigation. `submission.ts` validates the fields and `actions.ts` calls the Better Auth client.
 - `src/auth/server/` configures Better Auth, the allowed endpoints, rate limits and reset email delivery. `instance.server.ts` wires these dependencies together.
