@@ -173,7 +173,9 @@ function Drawer({ account, section }: NavProps) {
           }
         }}
         onClick={(event) => {
-          if (event.target instanceof Element && event.target.closest("a") !== null) {
+          // The choices of "Novo agente" are not links, but they also change the page.
+          const target = event.target instanceof Element ? event.target : null;
+          if (target?.closest('a, [role="menuitem"]') != null) {
             navigating.current = true;
             setOpen(false);
           }

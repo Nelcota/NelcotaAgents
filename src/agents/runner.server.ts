@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, lte } from "drizzle-orm";
+import { and, asc, desc, eq, lte, sql } from "drizzle-orm";
 
 import { complete } from "../assistant/deepseek.server";
 import type { Database } from "../database/client.server";
@@ -92,6 +92,8 @@ async function record(tx: Tx, job: Job, agent: Agent, allowed: boolean): Promise
       agentId: agent.id,
       prompt: question,
       scheduled: job.scheduled,
+      // The default is the start of the transaction, which may have waited for a new conversation.
+      started: sql`clock_timestamp()`,
       status: allowed ? "running" : "failed",
       output: allowed ? "" : quotaError,
     })

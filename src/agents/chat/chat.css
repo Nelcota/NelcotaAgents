@@ -337,6 +337,10 @@
   .talk[data-tuning] .talk-bar {
     right: 0;
   }
+  /* The panel covers the conversation, so the keyboard cannot reach what is under it. */
+  .talk[data-tuning] > :not(.talk-tune) {
+    visibility: hidden;
+  }
   .talk-tune {
     z-index: 2;
     grid-area: 1 / 1 / -1 / 2;

@@ -13,7 +13,10 @@ type Origin = Pick<Profile, "instructions"> & { model?: string | null };
 
 // Agents created in the editor have no recorded model, but may still follow its instructions.
 function modelOf({ model, instructions }: Origin) {
-  return presets.find((preset) => preset.name === model || preset.instructions === instructions);
+  return (
+    presets.find((preset) => preset.name === model) ??
+    presets.find((preset) => preset.instructions === instructions)
+  );
 }
 
 export function pitchOf(agent: Origin) {

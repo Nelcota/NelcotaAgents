@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 
 import type { complete } from "../assistant/deepseek.server";
 import { agents, executions } from "../database/schema/agents";
@@ -91,6 +91,31 @@ test("a new conversation forgets the previous one without erasing the history", 
 
     expect(heard.at(-1)?.input.history).toEqual([]);
     expect(await db.$count(executions, eq(executions.agentId, id))).toBe(2);
+  } finally {
+    await close();
+  }
+});
+
+test("a message that waited for a new conversation belongs to it", async () => {
+  const { database: db, close } = await fixture();
+  try {
+    const { config } = createConfig();
+    await beginTalk(db, "first", hello, config);
+    const [agent] = await listAgents(db, "first");
+    const id = String(agent?.id);
+    const waited = await db.transaction(async (tx) => {
+      await tx.select().from(agents).where(eq(agents.id, id)).for("update");
+      const said = execute(db, { owner: "first", id, message: "Late", scheduled: false }, config);
+      await Bun.sleep(200);
+      await tx
+        .update(agents)
+        .set({ talkSince: sql`clock_timestamp()` })
+        .where(eq(agents.id, id));
+
+      return { said };
+    });
+    expect((await waited.said).ok).toBe(true);
+    expect(await readTalk(db, "first", id)).toMatchObject({ results: [{ prompt: "Late" }] });
   } finally {
     await close();
   }

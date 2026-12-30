@@ -1,5 +1,6 @@
 import { useRouterState } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 
 import { Button } from "@/components/ui/button";
 
@@ -136,8 +137,8 @@ function useChat({ agent, preset, available }: ChatProps) {
 
   return useTalk({
     id: agent?.id,
-    name: (agent ?? preset).name,
-    model: preset?.name,
+    model: agent?.model ?? preset?.name,
+    begin: preset?.name,
     available,
     written: draftTask,
   });
@@ -168,7 +169,8 @@ export function Chat(props: ChatProps) {
   }
 
   function closeTune() {
-    setTuning(false);
+    // On a narrow screen the button only takes the focus after the panel is gone.
+    flushSync(() => setTuning(false));
     stage.current?.querySelector<HTMLElement>("[data-tune]")?.focus();
   }
 

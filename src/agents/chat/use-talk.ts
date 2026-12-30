@@ -2,15 +2,14 @@ import { useNavigate, useRouter } from "@tanstack/react-router";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 
 import { converse } from "../actions";
-import type { Reply, Result, TalkCommand } from "../model";
+import { MAX_TASK, type Reply, type Result, type TalkCommand } from "../model";
 import type { Preset } from "../presets";
+import { insertInto } from "./functions";
 import { announce, arrivalOf, collect, forgetArrival } from "./outbox";
 
 const CHECK_MS = 3000;
-const failure: Reply = {
-  ok: false,
-  error: "Falha na conexão. Atualize a página antes de tentar de novo.",
-};
+const offline = "Falha na conexão. Atualize a página antes de tentar de novo.";
+const failure: Reply = { ok: false, error: offline };
 
 async function ask(command: TalkCommand) {
   try {
@@ -22,8 +21,9 @@ async function ask(command: TalkCommand) {
 
 type Options = {
   id: string | undefined;
-  name: string;
-  model: Preset["name"] | undefined;
+  // The model of a new conversation, or the one this agent came from.
+  model: string | undefined;
+  begin: Preset["name"] | undefined;
   available: number;
   written: string;
 };
@@ -35,8 +35,10 @@ function useMessages({ id, available: allowance, first }: Known) {
   const [available, setAvailable] = useState(allowance);
   const [error, setError] = useState("");
   const waiting = messages?.at(-1)?.status === "running";
+  const version = useRef(0);
 
   function receive(reply: Reply) {
+    version.current += 1;
     if (!reply.ok) {
       setError(reply.error);
 
@@ -45,6 +47,14 @@ function useMessages({ id, available: allowance, first }: Known) {
 
     setMessages(reply.results);
     setAvailable((current) => reply.available ?? current);
+    setError((current) => (current === offline ? "" : current));
+  }
+
+  // The answer exists on the server but could not be read yet, so the page keeps asking for it.
+  function expect(runId: string, prompt: string) {
+    const started = new Date().toISOString();
+    const item = { id: runId, prompt, scheduled: false, started, output: "" };
+    setMessages((current = []) => [...current, { ...item, status: "running" }]);
   }
 
   useEffect(() => {
@@ -54,8 +64,10 @@ function useMessages({ id, available: allowance, first }: Known) {
 
     let alive = true;
     const read = () => {
+      const asked = version.current;
+      // Something newer may arrive first, such as an empty conversation.
       ask({ action: "read", id })
-        .then((reply) => alive && receive(reply))
+        .then((reply) => alive && asked === version.current && receive(reply))
         .catch(reportError);
     };
 
@@ -68,7 +80,7 @@ function useMessages({ id, available: allowance, first }: Known) {
     };
   }, [id, waiting]);
 
-  return { messages, available, error, setError, receive, waiting };
+  return { messages, available, error, setError, receive, expect, waiting };
 }
 
 // A model becomes an agent on its first message, so the page moves to the new address.
@@ -84,38 +96,44 @@ function useArrival() {
     };
   }, []);
 
-  return async function arrive(id: string, results: Result[], runId: string | undefined) {
+  return async function arrive(news: () => Parameters<typeof announce>[0]) {
     // Waits for the new list. Without it, the page would open before knowing this agent.
     await router.invalidate({ sync: true });
     // Whoever left while waiting stays where they are. The agent is already in the menu.
     if (alive.current) {
-      announce({ id, results, runId });
-      await navigate({ to: "/painel", search: { aba: "agentes", agente: id }, replace: true });
+      const arrival = news();
+      announce(arrival);
+      const search = { aba: "agentes", agente: arrival.id } as const;
+      await navigate({ to: "/painel", search, replace: true });
     }
   };
 }
 
-function commandFor({ id, model }: Pick<Options, "id" | "model">, message: string) {
+function commandFor({ id, begin }: Pick<Options, "id" | "begin">, message: string) {
   if (id !== undefined) {
     return { action: "say", id, message } as const;
   }
 
-  return model === undefined ? undefined : ({ action: "begin", model, message } as const);
+  return begin === undefined ? undefined : ({ action: "begin", model: begin, message } as const);
 }
 
-type Target = Pick<Options, "id" | "model" | "written"> & {
+type Target = Pick<Options, "id" | "begin" | "written"> & {
   talk: ReturnType<typeof useMessages>;
   arrivedRun: string | undefined;
 };
 
-function useSending({ id, model, written, talk, arrivedRun }: Target) {
+function useSending({ id, begin, written, talk, arrivedRun }: Target) {
   const [draft, setDraft] = useState(written);
   const [sending, setSending] = useState<string>();
   const [fresh, setFresh] = useState(arrivedRun);
   const arrive = useArrival();
+  const latest = useRef(draft);
+  useEffect(() => {
+    latest.current = draft;
+  }, [draft]);
 
   async function deliver(text: string) {
-    const command = commandFor({ id, model }, text);
+    const command = commandFor({ id, begin }, text);
     if (command === undefined) {
       return;
     }
@@ -127,19 +145,25 @@ function useSending({ id, model, written, talk, arrivedRun }: Target) {
     if (!reply.ok) {
       talk.setError(reply.error);
       setSending(undefined);
-      setDraft((typed) => (typed === "" ? text : typed));
+      setDraft((typed) => (typed === "" ? text : insertInto(text, typed).slice(0, MAX_TASK)));
 
       return;
     }
 
     const answer = await ask({ action: "read", id: reply.id });
     if (id === undefined) {
-      await arrive(reply.id, answer.ok ? (answer.results ?? []) : [], reply.runId);
+      const results = answer.ok ? (answer.results ?? []) : [];
+      const { id: born, runId } = reply;
+      await arrive(() => ({ id: born, results, runId, draft: latest.current }));
 
       return;
     }
 
     talk.receive(answer);
+    if (!answer.ok && reply.runId !== undefined) {
+      talk.expect(reply.runId, text);
+    }
+
     setFresh(reply.runId);
     setSending(undefined);
   }
@@ -147,10 +171,16 @@ function useSending({ id, model, written, talk, arrivedRun }: Target) {
   return { draft, setDraft, sending, fresh, setFresh, deliver };
 }
 
-export function useTalk({ id, name, model, available, written }: Options) {
+export function useTalk({ id, model, begin, available, written }: Options) {
   const [arrived] = useState(() => arrivalOf(id));
   const talk = useMessages({ id, available, first: arrived?.results });
-  const message = useSending({ id, model, written, talk, arrivedRun: arrived?.runId });
+  const message = useSending({
+    id,
+    begin,
+    written: arrived?.draft ?? written,
+    talk,
+    arrivedRun: arrived?.runId,
+  });
   const [renewing, setRenewing] = useState(false);
   const busy = message.sending !== undefined || talk.waiting;
   const count = talk.messages?.length ?? 0;
@@ -175,7 +205,7 @@ export function useTalk({ id, name, model, available, written }: Options) {
 
   const open = useEffectEvent(() => {
     forgetArrival();
-    send(collect(name) ?? "");
+    send(collect(model) ?? "");
   });
   useEffect(() => {
     const timer = setTimeout(() => open());

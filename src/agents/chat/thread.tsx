@@ -3,8 +3,9 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 
 import { lines, type Mood } from "../cast/mood";
-import type { Look, Result } from "../model";
+import { type Look, MAX_TASK, type Result } from "../model";
 import { AgentPortrait } from "../portrait";
+import { insertInto } from "./functions";
 import type { Talk } from "./use-talk";
 
 const CELEBRATION_MS = 2800;
@@ -72,7 +73,10 @@ function Reaction({ talk, look, last }: { talk: Talk; look: Look; last: Result |
   }
 
   if (last?.status === "failed") {
-    return <Failure item={last} look={look} retry={() => talk.setDraft(last.prompt)} />;
+    const retry = () =>
+      talk.setDraft((written) => insertInto(written, last.prompt).slice(0, MAX_TASK));
+
+    return <Failure item={last} look={look} retry={retry} />;
   }
 
   return last !== undefined && last.id === talk.fresh ? (
