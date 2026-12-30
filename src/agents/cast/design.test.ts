@@ -82,11 +82,13 @@ test("eyes switch to graphite only when cream would be hard to see", () => {
 
 test("every image of the cast is available locally as WebP", async () => {
   const eyes = ["pill", "arch", "bar"].flatMap((name) => [`eye-${name}`, `eye-${name}-dark`]);
-  const effects = ["badge", "star", "yarn", "zz", "battery"];
-  const drawn = [...bodies, ...hats, ...details, ...tools, ...eyes, ...effects];
-  // "star" is also the name of an effect, and "none" draws nothing.
+  const effects = ["badge", "yarn", "zz", "battery"];
+  const props = ["sheet", "tick", "coin"];
+  const drawn = [...bodies, ...hats, ...details, ...tools, ...eyes, ...effects, ...props];
+  // "none" draws nothing, and the star detail uses the badge.
   const names = new Set<string>(drawn);
   names.delete("none");
+  names.delete("star");
   await Promise.all(
     [...names].map(async (name) => {
       const header = await Bun.file("public" + castUrl(name))

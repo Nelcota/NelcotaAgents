@@ -3,6 +3,7 @@ import reports from "../admin/reports/reports.css?url";
 import users from "../admin/users.css?url";
 import agents from "../agents/agents.css?url";
 import cast from "../agents/cast/cast.css?url";
+import scenes from "../agents/cast/scenes/scenes.css?url";
 import studio from "../agents/flower/studio.css?url";
 import assistant from "../assistant/assistant.css?url";
 import dashboard from "./dashboard.css?url";
@@ -16,6 +17,7 @@ export const panelStyles = [
   agents,
   studio,
   cast,
+  scenes,
   colors,
   sidebar,
   dashboard,

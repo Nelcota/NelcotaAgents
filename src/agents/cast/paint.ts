@@ -79,18 +79,33 @@ function place(
   ctx.restore();
 }
 
-async function draw(ctx: CanvasRenderingContext2D, look: CastLook, piece: Piece) {
-  const image = await loadImage(castUrl(piece.image));
-  const width = Math.max(1, Math.ceil((ctx.canvas.width * piece.width) / 100));
+async function paint(name: string, width: number, dye?: { color: string; felt: boolean }) {
+  const image = await loadImage(castUrl(name));
   const painted = surface(width);
   painted.canvas.height = Math.max(1, Math.round((width * image.height) / image.width));
   painted.imageSmoothingQuality = "high";
   painted.drawImage(image, 0, 0, width, painted.canvas.height);
-  if (piece.dye !== "none") {
-    colorize(painted, piece.dye === "fur" ? look.fur : look.accent, piece.dye === "felt");
+  if (dye !== undefined) {
+    colorize(painted, dye.color, dye.felt);
   }
 
   return painted.canvas;
+}
+
+export function paintPicture(name: string, accent: string | undefined, width: number) {
+  return paint(name, width, accent === undefined ? undefined : { color: accent, felt: true });
+}
+
+function draw(ctx: CanvasRenderingContext2D, look: CastLook, { image, dye, width }: Piece) {
+  const pixels = Math.max(1, Math.ceil((ctx.canvas.width * width) / 100));
+  if (dye === "none") {
+    return paint(image, pixels);
+  }
+
+  return paint(image, pixels, {
+    color: dye === "fur" ? look.fur : look.accent,
+    felt: dye === "felt",
+  });
 }
 
 function ground(ctx: CanvasRenderingContext2D, x: number, y: number, width: number) {
