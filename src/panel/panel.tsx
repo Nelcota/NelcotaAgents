@@ -22,18 +22,28 @@ const content = {
   assistente: Assistant,
   usuarios: UsersPage,
 };
+
+// The name of what is open inside the agents section, for the title and the path.
+function useAgentName({ agents }: PanelData, section: Section) {
+  const { agente, criar, modelo } = useSearch({ from: "/painel" });
+  if (section !== "agentes") {
+    return undefined;
+  }
+
+  const created = criar === "zero" ? "Novo agente" : criar;
+
+  return agents.find(({ id }) => id === agente)?.name ?? modelo ?? created;
+}
+
 type PanelProps = { account: PanelData; initialCollapsed: boolean; section: Section };
 
 export function Panel({ account, initialCollapsed, section: requested }: PanelProps) {
   const main = useRef<HTMLElement>(null);
-  const { agente, conta, modelo } = useSearch({ from: "/painel" });
+  const { agente, conta, criar, editar, modelo } = useSearch({ from: "/painel" });
   const section = isAccountSection(requested) ? "inicio" : requested;
   const active = isAccountSection(requested) ? requested : conta;
   const Page = content[section];
-  const agentName =
-    section === "agentes"
-      ? (account.agents.find(({ id }) => id === agente)?.name ?? modelo)
-      : undefined;
+  const agentName = useAgentName(account, section);
 
   useEffect(() => {
     const frame = requestAnimationFrame(() => {
@@ -46,14 +56,14 @@ export function Panel({ account, initialCollapsed, section: requested }: PanelPr
     });
 
     return () => cancelAnimationFrame(frame);
-  }, [section, agente, modelo]);
+  }, [section, agente, criar, editar, modelo]);
 
   return (
     <SidebarProvider defaultOpen={!initialCollapsed} className="workspace" data-section={section}>
       <title>{`${pages[active ?? section].label} · Nelcota Agents`}</title>
       <Sidebar account={account} section={section} />
       <Breadcrumbs section={section} agentName={agentName} />
-      <div className="panel-body" key={agente ?? modelo ?? "panel"}>
+      <div className="panel-body" key={[agente ?? modelo ?? criar ?? "panel", editar].join()}>
         <main ref={main} className="panel-main">
           <h1 className="visually-hidden" tabIndex={-1}>
             {agentName ?? pages[section].label}

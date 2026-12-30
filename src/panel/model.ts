@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { directoryQuery, isReport, reportQuery, reportSections } from "../admin/model";
+import { routines } from "../agents/home/order";
 import { presets } from "../agents/presets";
 import type { readPanel } from "../auth/server/panel.server";
 import { Bot, Chart, ChatBubble, Dashboard, Runs, Settings } from "../icons/navigation";
@@ -35,6 +36,12 @@ export const panelSearch = z.object({
     .optional()
     .catch(undefined),
   agente: z.uuid().optional().catch(undefined),
+  editar: z.literal(true).optional().catch(undefined),
+  criar: z
+    .enum(["zero", ...presets.map((item) => item.name)])
+    .optional()
+    .catch(undefined),
+  rotina: z.enum(routines).optional().catch(undefined),
   aba: z.enum(sections).optional().catch(undefined),
   conta: z.enum(accountSections).optional().catch(undefined),
   filtro: z.enum(["atual", "outras"]).optional().catch(undefined),
@@ -89,6 +96,10 @@ type PanelSearch = z.infer<typeof panelSearch>;
 declare module "@tanstack/react-router" {
   interface HistoryState {
     openedSettings?: boolean;
+    // The page that opened the editor is one step back in the history.
+    openedEditor?: boolean;
+    // What the person already wrote for a new agent.
+    draftTask?: string;
   }
 }
 

@@ -4,8 +4,8 @@ import { complete } from "../assistant/deepseek.server";
 import type { Database } from "../database/client.server";
 import { agents, executions } from "../database/schema/agents";
 import { user } from "../database/schema/auth";
-import { type Reply, RUN_EXPIRY_MS } from "./model";
-import { limits, quotaError, reserve } from "./quota.server";
+import { type Draft, type Rehearsal, type Reply, RUN_EXPIRY_MS } from "./model";
+import { limits, quotaError, remaining, reserve } from "./quota.server";
 import { missing, nextTime, owned, type Tx } from "./repository.server";
 
 const defaultConfig = {
@@ -18,6 +18,18 @@ type Job = { owner: string; id: string; message: string; scheduled: boolean };
 type Claim =
   { ok: true; runId: string; question: string; persona: string } | { ok: false; error: string };
 
+function personaOf({ name, instructions }: Pick<Draft, "name" | "instructions">) {
+  const today = new Date().toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
+
+  return `Você é ${name}. Hoje é ${today}. Execute a tarefa de forma independente. Entregue o resultado em texto, sem alegar ações externas.\n${instructions}`;
+}
+
+async function isActive(tx: Tx, owner: string) {
+  const [actor] = await tx.select({ banned: user.banned }).from(user).where(eq(user.id, owner));
+
+  return actor !== undefined && actor.banned !== true;
+}
+
 async function claim(tx: Tx, job: Job, config: Config): Promise<Claim> {
   const where = owned(job.owner, job.id);
   const [agent] = await tx.select().from(agents).where(where).for("update");
@@ -25,8 +37,7 @@ async function claim(tx: Tx, job: Job, config: Config): Promise<Claim> {
     return missing;
   }
 
-  const [actor] = await tx.select({ banned: user.banned }).from(user).where(eq(user.id, job.owner));
-  if (actor === undefined || actor.banned === true) {
+  if (!(await isActive(tx, job.owner))) {
     return missing;
   }
 
@@ -80,15 +91,50 @@ async function start(
     return { ok: false, error };
   }
 
-  const today = new Date().toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
-  const persona = `Você é ${agent.name}. Hoje é ${today}. Execute a tarefa de forma independente. Entregue o resultado em texto, sem alegar ações externas.\n${agent.instructions}`;
+  return { ok: true, runId: run.id, question, persona: personaOf(agent) };
+}
 
-  return { ok: true, runId: run.id, question, persona };
+const unconfigured = {
+  ok: false,
+  error: "A integração com a DeepSeek não está configurada.",
+} as const;
+const cut = "\n\nA resposta atingiu o limite de tamanho.";
+
+// Answers a draft that was never saved. It uses the daily quota and leaves no history.
+export async function rehearse(
+  db: Database,
+  owner: string,
+  draft: Draft,
+  config = defaultConfig,
+): Promise<Rehearsal> {
+  if (config.key === undefined || config.key === "") {
+    return unconfigured;
+  }
+
+  const allowed = await db.transaction(
+    async (tx) => (await isActive(tx, owner)) && (await reserve(tx, owner, config)),
+  );
+  if (!allowed) {
+    return { ok: false, error: quotaError, available: await remaining(db, owner, config) };
+  }
+
+  const result = await config.respond(
+    { question: draft.task, history: [] },
+    config.key,
+    fetch,
+    personaOf(draft),
+  );
+  const available = await remaining(db, owner, config);
+  if (!result.ok) {
+    return { ok: false, error: result.error, available };
+  }
+
+  return { ok: true, answer: result.answer + (result.truncated ? cut : ""), available };
 }
 
 export async function execute(db: Database, job: Job, config = defaultConfig): Promise<Reply> {
   if (config.key === undefined || config.key === "") {
-    return { ok: false, error: "A integração com a DeepSeek não está configurada." };
+    return unconfigured;
   }
 
   const work = await db.transaction((tx) => claim(tx, job, config));
@@ -102,7 +148,7 @@ export async function execute(db: Database, job: Job, config = defaultConfig): P
     fetch,
     work.persona,
   );
-  const note = result.ok && result.truncated ? "\n\nA resposta atingiu o limite de tamanho." : "";
+  const note = result.ok && result.truncated ? cut : "";
   await db
     .update(executions)
     .set({

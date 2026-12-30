@@ -1,3 +1,4 @@
+import { Link, useNavigate } from "@tanstack/react-router";
 import { type ReactNode, useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -19,8 +20,9 @@ import { formatDate } from "../panel/model";
 import { Composer, Introduction } from "../panel/stage";
 import { manageAgent } from "./actions";
 import { followRun, lines, type Mood, moodOf, type Started } from "./cast/mood";
-import { Editor } from "./editor";
-import { type Profile, type Result, rhythmNames } from "./model";
+import { MAX_TASK, type Profile, type Result } from "./model";
+import { RemoveAgent } from "./remove";
+import { describeDays } from "./schedule";
 import { useAgentAction } from "./use-action";
 
 function useResults(id: string, version: number) {
@@ -112,33 +114,16 @@ function Timeline({ results, error }: { results: Result[] | undefined; error: st
   );
 }
 
-function Remove({ agent }: { agent: Profile }) {
-  const { send, pending, error } = useAgentAction();
-
+function EditLink({ id, className }: { id: string; className?: string }) {
   return (
-    <Dialog>
-      <DialogTrigger className="ag-delete">Excluir agente</DialogTrigger>
-
-      <DialogContent className="panel-dialog session-details ag-confirm">
-        <DialogTitle>Excluir {agent.name}?</DialogTitle>
-        <DialogDescription>
-          A rotina e todo o histórico serão apagados. Essa ação é permanente.
-        </DialogDescription>
-        {error !== "" && <p role="alert">{error}</p>}
-        <div className="agent-row">
-          <DialogClose className="ag-btn">Cancelar</DialogClose>
-          <Button
-            size="agent"
-            variant="destructive"
-            type="button"
-            disabled={pending}
-            onClick={() => send({ action: "remove", id: agent.id })}
-          >
-            Excluir definitivamente
-          </Button>
-        </div>
-      </DialogContent>
-    </Dialog>
+    <Link
+      to="/painel"
+      search={{ aba: "agentes", agente: id, editar: true }}
+      state={{ openedEditor: true }}
+      className={className}
+    >
+      Editar agente
+    </Link>
   );
 }
 
@@ -150,6 +135,13 @@ type ProfileProps = {
 
 function ProfileCard({ agent, next, changed }: ProfileProps) {
   const { send, pending, error } = useAgentAction();
+  const navigate = useNavigate();
+
+  function leave() {
+    navigate({ to: "/painel", search: { aba: "agentes" }, replace: true }).catch(() =>
+      window.location.assign("/painel?aba=agentes"),
+    );
+  }
 
   return (
     <Dialog>
@@ -166,19 +158,15 @@ function ProfileCard({ agent, next, changed }: ProfileProps) {
         <DialogDescription>{agent.task}</DialogDescription>
         <div className="ag-profile">
           <p>
-            {rhythmNames[agent.rhythm]}
+            {describeDays(agent.days)}
             {agent.paused && " · Em pausa"}
           </p>
           {next !== null && !agent.paused && (
             <p>Próxima execução em {formatDate(next, true)} (Brasília)</p>
           )}
           <div className="agent-row">
-            <Editor initial={agent} id={agent.id}>
-              <Button type="button" size="agent">
-                Editar agente
-              </Button>
-            </Editor>
-            {agent.rhythm !== "manual" && (
+            <EditLink id={agent.id} className="ag-btn" />
+            {agent.days.length > 0 && (
               <Button
                 size="agent"
                 type="button"
@@ -190,7 +178,11 @@ function ProfileCard({ agent, next, changed }: ProfileProps) {
                 {agent.paused ? "Retomar rotina" : "Pausar rotina"}
               </Button>
             )}
-            <Remove agent={agent} />
+            <RemoveAgent agent={agent} removed={leave}>
+              <Button type="button" variant="destructive">
+                Excluir agente
+              </Button>
+            </RemoveAgent>
           </div>
           {error !== "" && (
             <p className="ag-error" role="alert">
@@ -259,7 +251,7 @@ function RunTask({ agent, history, previous, available, historyError, run, child
     <Composer
       draft={message}
       change={write}
-      limit={2400}
+      limit={MAX_TASK}
       speaking={speak}
       label="Tarefa avulsa"
       action={busy ? "Executando…" : "Executar agora"}
@@ -271,9 +263,7 @@ function RunTask({ agent, history, previous, available, historyError, run, child
           <span className="task-quota">
             {busy ? "Executando tarefa…" : quotaMessage(available)}
           </span>
-          <Editor initial={agent} id={agent.id}>
-            <Button type="button">Editar agente</Button>
-          </Editor>
+          <EditLink id={agent.id} />
           {children}
         </>
       }
@@ -312,8 +302,8 @@ function useRun(agent: Profile, results: Result[] | undefined, done: () => void)
 
   function start() {
     setStarted(undefined);
-    send({ action: "run", id: agent.id, message }, (id) => {
-      setStarted(id === undefined ? undefined : { id, heard: false });
+    send({ action: "run", id: agent.id, message }, ({ runId }) => {
+      setStarted(runId === undefined ? undefined : { id: runId, heard: false });
       setMessage("");
       done();
     });

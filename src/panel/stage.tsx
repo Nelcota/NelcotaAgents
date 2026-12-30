@@ -1,4 +1,4 @@
-import { type ReactElement, type ReactNode, type RefObject, useRef } from "react";
+import { type ReactNode, type RefObject, useRef } from "react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -56,7 +56,6 @@ type ComposerProps = {
   disabled?: boolean;
   submit?: () => void;
   speaking?: (on: boolean) => void;
-  wrap?: (button: ReactElement) => ReactElement;
   error?: string;
   note?: ReactNode;
   suggestions?: readonly Suggestion[] | undefined;
@@ -160,7 +159,6 @@ function Writer(props: FieldProps) {
     locked = false,
     disabled = false,
     submit,
-    wrap,
     field,
     insert,
     speak,
@@ -201,7 +199,7 @@ function Writer(props: FieldProps) {
         }}
       />
       <Speak disabled={locked || draft.length >= limit} speak={speak} />
-      {wrap !== undefined ? wrap(button) : button}
+      {button}
     </>
   );
 }

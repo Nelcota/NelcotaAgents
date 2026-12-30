@@ -2,25 +2,51 @@ import { createServerFn } from "@tanstack/react-start";
 import { getRequestHeaders, setResponseHeader } from "@tanstack/react-start/server";
 
 import { auth, database } from "../auth/server/instance.server";
-import { agentCommand, type Reply } from "./model";
+import { agentCommand, draft, type Rehearsal, type Reply } from "./model";
 import { changeSchedule, history, removeAgent, saveAgent } from "./repository.server";
-import { execute } from "./runner.server";
+import { execute, rehearse } from "./runner.server";
+
+const unfinished = "Não foi possível concluir a operação. Atualize a página.";
+
+async function identify() {
+  setResponseHeader("Cache-Control", "private, no-store");
+  const headers = getRequestHeaders();
+  if (headers.get("origin") !== process.env.BETTER_AUTH_URL) {
+    return { ok: false, error: "Origem inválida. Recarregue a página." } as const;
+  }
+
+  const session = await auth.api.getSession({ headers });
+  if (session === null || session.user.banned === true) {
+    return { ok: false, error: "Entre novamente para gerenciar seus agentes." } as const;
+  }
+
+  return { ok: true, owner: session.user.id } as const;
+}
+
+export const testAgent = createServerFn({ method: "POST" })
+  .validator(draft)
+  .handler(async ({ data: tested }): Promise<Rehearsal> => {
+    const person = await identify();
+    if (!person.ok) {
+      return person;
+    }
+
+    try {
+      return await rehearse(database, person.owner, tested);
+    } catch {
+      return { ok: false, error: unfinished };
+    }
+  });
 
 export const manageAgent = createServerFn({ method: "POST" })
   .validator(agentCommand)
   .handler(async ({ data: command }): Promise<Reply> => {
-    setResponseHeader("Cache-Control", "private, no-store");
-    const headers = getRequestHeaders();
-    if (headers.get("origin") !== process.env.BETTER_AUTH_URL) {
-      return { ok: false, error: "Origem inválida. Recarregue a página." };
+    const person = await identify();
+    if (!person.ok) {
+      return person;
     }
 
-    const session = await auth.api.getSession({ headers });
-    if (session === null || session.user.banned === true) {
-      return { ok: false, error: "Entre novamente para gerenciar seus agentes." };
-    }
-
-    const owner = session.user.id;
+    const { owner } = person;
     try {
       switch (command.action) {
         case "save":
@@ -40,6 +66,6 @@ export const manageAgent = createServerFn({ method: "POST" })
           });
       }
     } catch {
-      return { ok: false, error: "Não foi possível concluir a operação. Atualize a página." };
+      return { ok: false, error: unfinished };
     }
   });

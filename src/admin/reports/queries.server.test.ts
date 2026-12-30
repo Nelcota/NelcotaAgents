@@ -43,7 +43,7 @@ async function setup(db: Database) {
       task: "private task",
       appearance: flower,
       instructions: "private instructions",
-      rhythm: "daily",
+      days: [1, 2, 3, 4, 5, 6, 7],
       time: "09:00",
       nextAt: sql`now()-interval '1 hour'`,
     })

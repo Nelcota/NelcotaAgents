@@ -36,11 +36,13 @@ test("Vite serves the panel and both feature stylesheets directly", async () => 
   const sheets = await loadPanelCss();
   expect(sheets).not.toContain("");
   const panel = sheets.findIndex((sheet) => sheet.includes(".workspace {"));
-  const agents = sheets.findIndex((sheet) => sheet.includes(".agent-grid"));
+  const agents = sheets.findIndex((sheet) => sheet.includes(".ag-result"));
   const studio = sheets.findIndex((sheet) => sheet.includes(".toy-options"));
+  const home = sheets.findIndex((sheet) => sheet.includes(".agent-tiles"));
   const users = sheets.findIndex((sheet) => sheet.includes(".user-menu"));
   expect(agents).toBeGreaterThanOrEqual(0);
   expect(studio).toBeGreaterThan(agents);
   expect(users).toBeGreaterThan(studio);
   expect(panel).toBeGreaterThan(users);
+  expect(home).toBeGreaterThan(panel);
 });

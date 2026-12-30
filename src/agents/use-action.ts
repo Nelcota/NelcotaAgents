@@ -1,19 +1,17 @@
-import { useNavigate, useRouter } from "@tanstack/react-router";
+import { useRouter } from "@tanstack/react-router";
 import { useState } from "react";
 
 import { manageAgent } from "./actions";
-import type { Command } from "./model";
+import type { Command, Reply } from "./model";
+
+type Done = (reply: Extract<Reply, { ok: true }>) => void;
 
 export function useAgentAction() {
-  const navigate = useNavigate();
   const router = useRouter();
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
 
-  async function submit(
-    command: Exclude<Command, { action: "history" }>,
-    done?: (runId?: string) => void,
-  ) {
+  async function submit(command: Exclude<Command, { action: "history" }>, done?: Done) {
     setPending(true);
     setError("");
     try {
@@ -28,14 +26,7 @@ export function useAgentAction() {
         await router.invalidate();
       }
 
-      if (command.action === "save" || command.action === "remove") {
-        await navigate({
-          to: "/painel",
-          search: { aba: "agentes", agente: command.action === "save" ? reply.id : undefined },
-        });
-      }
-
-      done?.(reply.runId);
+      done?.(reply);
     } catch {
       setError("Falha na conexão. Atualize a página antes de tentar de novo.");
     } finally {
@@ -43,9 +34,9 @@ export function useAgentAction() {
     }
   }
 
-  function send(command: Parameters<typeof submit>[0], done?: (runId?: string) => void) {
+  function send(command: Parameters<typeof submit>[0], done?: Done) {
     submit(command, done).catch(() => setError("Falha ao concluir a operação."));
   }
 
-  return { pending, send, error, setError };
+  return { pending, send, error };
 }

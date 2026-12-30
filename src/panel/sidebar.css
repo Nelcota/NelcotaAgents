@@ -518,8 +518,8 @@
   align-items: center;
   gap: 8px;
   padding: 10px 16px;
-  background: var(--success-bg);
+  background: var(--raised-strong);
   border-radius: var(--radius-row);
-  color: var(--accent);
+  color: var(--text);
   font: inherit;
 }

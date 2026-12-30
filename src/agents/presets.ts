@@ -12,6 +12,8 @@ export const presets = [
       tool: "calendar",
     },
     role: "Planejamento",
+    wish: "Organizar meu dia",
+    pitch: "Eu transformo suas metas em um plano simples.",
     description: "Transforma objetivos em um plano prático para o dia.",
     instructions:
       "Você é um parceiro de planejamento. Priorize o que traz mais resultado e proponha passos pequenos e concretos.",
@@ -28,6 +30,8 @@ export const presets = [
       tool: "book",
     },
     role: "Aprendizado",
+    wish: "Aprender algo novo",
+    pitch: "Eu explico um assunto por vez, com exemplos.",
     description: "Ensina um conceito por vez com exemplos e exercícios.",
     instructions:
       "Você é uma tutora paciente. Ensine com analogias simples e use o dia do mês para variar o tema.",
@@ -44,6 +48,8 @@ export const presets = [
       tool: "clapper",
     },
     role: "Roteiro do vídeo",
+    wish: "Escrever roteiros",
+    pitch: "Eu monto o vídeo de vendas do seu produto.",
     description: "Transforma a proposta do seu produto em um roteiro de vendas.",
     instructions:
       "Você é roteirista de vídeos de vendas. Escreva em tom de conversa, com indicações de cena e uma chamada para ação. Marque dados ausentes entre colchetes e nunca invente depoimentos ou resultados.",
@@ -60,6 +66,8 @@ export const presets = [
       tool: "pencil",
     },
     role: "Conteúdo",
+    wish: "Criar posts",
+    pitch: "Eu sugiro ideias, títulos e textos curtos.",
     description: "Cria ideias para posts, títulos e roteiros curtos.",
     instructions:
       "Você é um redator criativo. Escreva com naturalidade, exemplos específicos e sem clichês.",

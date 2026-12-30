@@ -13,18 +13,18 @@
   <a href="docs/operations.md">Operations</a>
 </p>
 
-![The Meus agentes dashboard with Nilo, Vega, VSL and Lume, the four starter templates](docs/screenshots/templates.jpg)
+![The first visit to Meus agentes, asking who will help first, with Nilo, Vega, VSL and Lume](docs/screenshots/templates.jpg)
 
 ## Dashboard
 
 Start with **Nilo** for daily planning, **Vega** for short lessons, **VSL** for sales video scripts or **Lume** for content ideas. You can also start from scratch. Each account can save up to 12 private agents.
 
-| Define the task                                                                                                                   | Design the mascot                                                                                                                    |
+| Define the task                                                                                                                   | Edit the agent                                                                                                                       |
 | --------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| [![VSL workspace with options to draft or review a sales script](docs/screenshots/workspace.jpg)](docs/screenshots/workspace.jpg) | [![Nilo in the mascot editor with color swatches and a selection of hats](docs/screenshots/editor.jpg)](docs/screenshots/editor.jpg) |
-| Save a default prompt, type or speak a different task for a single run.                                                           | Pick one of six characters, its tool, colors and accessories, then export a transparent PNG.                                                         |
+| [![VSL workspace with options to draft or review a sales script](docs/screenshots/workspace.jpg)](docs/screenshots/workspace.jpg) | [![Vega in the editor, with the task, the answer style, the time and the weekdays](docs/screenshots/editor.jpg)](docs/screenshots/editor.jpg) |
+| Save a default prompt, type or speak a different task for a single run.                                                           | Change the text in place, choose the days and the time, and try the agent before saving. **Mudar visual** picks the character, colors and accessories and exports a transparent PNG. |
 
-Run a task on demand, every day, on weekdays or on Mondays. The scheduler uses Brasília time. The mascot reacts to the run and shows the result below it. Open **Histórico** to read the last 20 results for an agent.
+Run a task on demand or on the weekdays you choose. The scheduler uses Brasília time. The mascot reacts to the run and shows the result below it. Open **Histórico** to read the last 20 results for an agent.
 
 ### Administration
 
@@ -76,10 +76,10 @@ Open [localhost:3000](http://localhost:3000) and select **Criar conta**. The dev
 
 ## Your first agent
 
-1. Open **Meus agentes** and select **Usar modelo** on Nilo.
-2. Choose **Usar a tarefa sugerida** or enter your own request. For example, _Organize minha manhã em três blocos de foco com pausas de dez minutos._
-3. Use the arrow to open the mascot editor. Choose **Configurar agente**, review the instructions and leave **Frequência** set to **Sob demanda**.
-4. Select **Criar agente**. When Nilo opens, click the **Executar agora** arrow. The result appears below the mascot. You can revisit the result in **Histórico**.
+1. Open **Meus agentes** and select **Começar com Nilo**. With an agent already saved, find Nilo under **Modelos de agentes** in the menu.
+2. Click the text under **O que faz** to change the task. For example, _Organize minha manhã em três blocos de foco com pausas de dez minutos._
+3. Select **Testar agora** to read an answer before saving. Leave **Executar automaticamente** off to run Nilo only when you ask.
+4. Select **Criar agente**. Open Nilo from the list and click the **Executar agora** arrow. The result appears below the mascot. You can revisit the result in **Histórico**.
 
 Each run sends the agent’s name, instructions, date and task to DeepSeek. The app stores the resulting text in PostgreSQL. By default, manual and scheduled runs share a daily allowance of 10 requests per account and 100 across the project.
 

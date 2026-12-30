@@ -16,9 +16,10 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Sheet, SheetClose, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { useSidebar } from "@/components/ui/sidebar";
 
-import { MAX_AGENTS, type Profile, rhythmNames } from "../agents/model";
+import { MAX_AGENTS, type Profile } from "../agents/model";
 import { AgentPortrait } from "../agents/portrait";
 import { type Preset, presets } from "../agents/presets";
+import { describeDays } from "../agents/schedule";
 import { client } from "../auth/client";
 import { Bot, Bots, ChevronRight, Home, LogOut, Menu, PanelToggle, X } from "../icons/navigation";
 import { KeyRound } from "../icons/people";
@@ -110,7 +111,7 @@ function shortcutDescription(item: Shortcut) {
     return item.role;
   }
 
-  return item.paused ? "Em pausa" : rhythmNames[item.rhythm];
+  return item.paused ? "Em pausa" : describeDays(item.days);
 }
 
 function AgentLinks({ items }: { items: readonly Shortcut[] }) {
@@ -183,12 +184,12 @@ function AdminLinks({ page }: { page: (key: MenuSection) => React.ReactNode }) {
 }
 
 function PageLinks({ account, section }: NavProps) {
-  const { agente, modelo } = useSearch({ from: "/painel" });
+  const { agente, criar, modelo } = useSearch({ from: "/painel" });
+  const inside = agente !== undefined || criar !== undefined || modelo !== undefined;
 
   function page(key: MenuSection) {
     const { label, icon: Icon } = pages[key];
-    const current =
-      section === key && (key !== "agentes" || (agente === undefined && modelo === undefined));
+    const current = section === key && (key !== "agentes" || !inside);
 
     return (
       <Link
