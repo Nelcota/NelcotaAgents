@@ -1,0 +1,21 @@
+name: nelcota-agents
+services:
+  postgres:
+    image: postgres:19.0-alpine
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:5457:5432"
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?Set APP_DB_PASSWORD}
+      TEST_DB_PASSWORD: ${TEST_DB_PASSWORD:?Set TEST_DB_PASSWORD}
+    volumes:
+      - postgres19-data:/var/lib/postgresql
+      - ./src/database/init.sql:/docker-entrypoint-initdb.d/01-agents.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+volumes:
+  postgres19-data:

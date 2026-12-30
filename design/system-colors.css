@@ -1,0 +1,42 @@
+/* Shared by the authenticated workspace and portaled dialogs. */
+:where(.workspace, .panel-dialog) {
+  color-scheme: dark;
+  --bg: #191919;
+  --rail: #101010;
+  --sidebar-bg: #161616;
+  --stage-fill: #1e1e1e;
+  --card: #232323;
+  --raised: #2a2a2a;
+  --raised-strong: #3e3e3e;
+  --row-active: #292929;
+  --tag: #343434;
+  --frame-edge: #303030;
+  --line: #2d2d2d;
+  --field-line: #777777;
+  --backdrop: rgb(0 0 0 / 0.76);
+
+  --text: #fafafa;
+  --menu-text: #e8e8e8;
+  --soft: #c1c1c1;
+  --nav-ink: var(--soft);
+  --faint: #999999;
+  --unavailable: #919191;
+  --accent: #64d8a4;
+  --success: #00d492;
+  --success-bg: #1e3a30;
+  --warning: #ffb900;
+  --warning-bg: #44351e;
+  --error: #ffad9c;
+  --error-bg: #40241f;
+
+  --radius-row: 18px;
+  --radius-item: 24px;
+  --radius-panel: 32px;
+  --pill: 999px;
+  --display-weight: 350;
+  --title-spacing: -0.061em;
+  --button-main-text: var(--bg);
+  --button-main-fill: var(--text);
+  --button-quiet-fill: var(--raised-strong);
+  --dialog-shadow: 0 28px 100px rgb(0 0 0 / 0.6);
+}

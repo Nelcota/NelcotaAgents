@@ -1,0 +1,25 @@
+/* Keep the existing reset. Utility styles are layered below the screen styles. */
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities) source(none);
+@source "../src/components/ui";
+@theme inline {
+  --color-background:var(--bg);
+  --color-foreground:var(--text);
+  --color-card:var(--card);
+  --color-card-foreground:var(--text);
+  --color-popover:var(--raised);
+  --color-popover-foreground:var(--text);
+  --color-primary:var(--text);
+  --color-primary-foreground:var(--bg);
+  --color-secondary:var(--raised-strong);
+  --color-secondary-foreground:var(--text);
+  --color-muted:var(--raised);
+  --color-muted-foreground:var(--soft);
+  --color-accent:var(--row-active);
+  --color-accent-foreground:var(--text);
+  --color-destructive:var(--error);
+  --color-border:var(--line);
+  --color-input:var(--field-line);
+  --color-ring:var(--accent);
+}

@@ -1,0 +1,24 @@
+import colors from "../../design/system-colors.css?url";
+import reports from "../admin/reports/reports.css?url";
+import users from "../admin/users.css?url";
+import agents from "../agents/agents.css?url";
+import studio from "../agents/flower/studio.css?url";
+import assistant from "../assistant/assistant.css?url";
+import dashboard from "./dashboard.css?url";
+import panel from "./panel.css?url";
+import settings from "./settings.css?url";
+import sidebar from "./sidebar.css?url";
+
+// Keep cascade order explicit and let Vite track each stylesheet directly.
+export const panelStyles = [
+  agents,
+  studio,
+  colors,
+  sidebar,
+  dashboard,
+  assistant,
+  settings,
+  users,
+  reports,
+  panel,
+].map((href) => ({ rel: "stylesheet", href }));

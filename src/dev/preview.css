@@ -1,0 +1,28 @@
+:root:has(.preview-controls[data-large="true"]) {
+  font-size: 200%;
+}
+.preview {
+  padding-bottom: 48px;
+}
+.preview-controls {
+  position: fixed;
+  bottom: 4px;
+  left: 50%;
+  translate: -50% 0;
+  display: flex;
+  white-space: nowrap;
+  font: 11px var(--font);
+  border-radius: 24px;
+  padding: 3px;
+  background: var(--raised-strong);
+}
+.preview-controls a {
+  padding: 8px 6px;
+  border-radius: 24px;
+  color: var(--text);
+  text-decoration: none;
+}
+.preview-controls [aria-current] {
+  color: var(--bg);
+  background: var(--text);
+}

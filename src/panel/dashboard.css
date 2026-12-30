@@ -1,0 +1,290 @@
+.dashboard {
+  --gap: clamp(16px, 2cqw, 28px);
+  max-width: 1160px;
+  margin: 0 auto;
+}
+.welcome {
+  text-align: center;
+}
+.dashboard .welcome h2 {
+  font-size: clamp(2.65rem, 6.4cqw, 5.25rem);
+  font-weight: var(--display-weight);
+  letter-spacing: var(--title-spacing);
+  line-height: 1.08;
+}
+.welcome p {
+  color: var(--soft);
+  margin-top: 8px;
+  font-size: var(--small-size);
+}
+.welcome p::first-letter {
+  text-transform: uppercase;
+}
+.overview-heading,
+.card-heading,
+.current-device,
+.metric span,
+.overview-heading a,
+.current-device a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.overview-heading,
+.card-heading {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.overview-heading {
+  margin: var(--content-gap) 0 12px;
+}
+.overview-heading a,
+.current-device a {
+  min-height: 36px;
+  color: var(--soft);
+}
+.overview-data {
+  display: grid;
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.25fr);
+  gap: var(--gap);
+}
+.metrics,
+.activity-chart {
+  background: var(--card);
+  border-radius: var(--radius-item);
+}
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  padding: 8px;
+}
+.metric {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  border-radius: var(--radius-row);
+  padding: 14px 4px;
+  gap: 4px;
+  transition: background-color 150ms ease;
+}
+.metric strong {
+  font-size: clamp(2.25rem, 4.6cqw, 4rem);
+  font-weight: var(--display-weight);
+  letter-spacing: var(--title-spacing);
+  line-height: 1.05;
+}
+.metric span {
+  gap: 4px;
+  color: var(--soft);
+}
+.metric span .glyph {
+  width: 13px;
+  height: 13px;
+}
+.activity-chart {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: var(--gap);
+}
+.activity-chart p,
+.current-device p {
+  margin-top: 3px;
+  color: var(--soft);
+}
+.chart-period {
+  display: flex;
+  background: var(--bg);
+  padding: 4px;
+  border-radius: var(--pill);
+}
+.chart-period button {
+  min-height: 32px;
+  padding-inline: 12px;
+  font-size: 0.8125rem;
+  border-radius: var(--pill);
+  color: var(--soft);
+}
+.chart-period [aria-pressed="true"] {
+  background: var(--button-main-fill);
+  color: var(--button-main-text);
+}
+.plot {
+  flex: 1;
+  display: flex;
+  list-style: none;
+  margin: 36px 0 26px;
+  padding: 0;
+  min-height: 82px;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.75rem;
+}
+.plot li {
+  flex: 1;
+  display: flex;
+  min-width: 0;
+  position: relative;
+  align-items: end;
+  justify-content: center;
+}
+.bar {
+  position: relative;
+  width: min(54%, 40px);
+  min-height: 4px;
+  border-radius: var(--pill);
+  background: var(--nav-ink);
+}
+.plot li:last-child .bar {
+  background: var(--accent);
+}
+.plot li .bar[data-zero="true"] {
+  background: var(--raised-strong);
+}
+.plot-date,
+.bar span {
+  position: absolute;
+  white-space: nowrap;
+  color: var(--soft);
+  left: 50%;
+  transform: translateX(-50%);
+}
+.bar span {
+  bottom: calc(100% + 4px);
+}
+.plot-date {
+  top: calc(100% + 8px);
+}
+.plot:not([data-period="7"]) {
+  margin-inline: 14px;
+}
+.plot:not([data-period="7"]) .bar span {
+  visibility: hidden;
+}
+.current-device {
+  margin-top: 12px;
+  gap: 16px;
+  padding: 10px 4px;
+}
+.dashboard .current-device > .glyph {
+  width: 30px;
+  height: 30px;
+}
+.current-device strong {
+  font-size: 1rem;
+  font-weight: 450;
+}
+.current-device button {
+  margin-left: auto;
+  padding: 0 18px;
+  min-height: 40px;
+  border-radius: var(--pill);
+}
+@media (hover: hover) and (pointer: fine) {
+  .metric:hover {
+    background: var(--raised);
+  }
+  .metric:hover span,
+  .chart-period button[aria-pressed="false"]:hover,
+  .overview-heading a:hover,
+  .current-device a:hover {
+    color: var(--text);
+  }
+  .plot li:hover .bar {
+    background: var(--accent);
+  }
+  .plot:not([data-period="7"]) li:hover .bar span {
+    visibility: visible;
+  }
+}
+@container (width >= 52rem) {
+  .dashboard {
+    --gap: clamp(14px,2dvh,28px);
+  }
+  .metric {
+    padding-block: 10px;
+  }
+  .current-device {
+    padding-block: 6px;
+  }
+}
+@media (max-height: 52rem) {
+  @container (width >= 52rem) {
+    .dashboard .welcome h2 {
+      font-size: clamp(2.85rem, 7dvh, 3.75rem);
+    }
+    .welcome p {
+      margin-top: 4px;
+    }
+    .overview-heading {
+      margin: 14px 0 8px;
+    }
+    .plot {
+      min-height: 60px;
+      margin-block: 28px 24px;
+    }
+    .metric strong {
+      font-size: 2.4rem;
+    }
+  }
+}
+@container (width < 52rem) {
+  .overview-data {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .metrics {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .current-device {
+    flex-wrap: wrap;
+  }
+}
+@container (width < 44rem) {
+  .metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .current-device div {
+    flex: 1 1 70%;
+  }
+  .current-device button {
+    margin: 0;
+  }
+  .current-device {
+    justify-content: space-between;
+    gap: 10px;
+  }
+}
+@container (width < 31rem) {
+  .card-heading {
+    display: contents;
+  }
+  .chart-period {
+    order: 1;
+    margin: 14px auto 0;
+  }
+  .chart-period button {
+    min-height: 38px;
+  }
+  .plot {
+    font-size: 0.68rem;
+  }
+  .overview-heading a,
+  .metric span,
+  .current-device {
+    font-size: 0.8125rem;
+  }
+  .current-device > .glyph {
+    display: none;
+  }
+  .current-device div {
+    flex-basis: 100%;
+  }
+}
+@container (width < 22rem) {
+  .overview-heading a .glyph,
+  .metric .glyph {
+    display: none;
+  }
+  .plot[data-period="7"] li:nth-child(even):not(:last-child) .plot-date {
+    display: none;
+  }
+}

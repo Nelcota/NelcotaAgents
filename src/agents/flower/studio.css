@@ -1,0 +1,257 @@
+.ag-dialog .ag-form-grid {
+  grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+}
+.ag-dialog .ag-form-grid > div {
+  min-width: 0;
+}
+.ag-dialog .ag-appearance {
+  position: relative;
+  padding: 14px;
+  background: var(--sidebar-bg);
+  align-content: center;
+  gap: 0;
+  min-height: 385px;
+}
+.ag-appearance .agent-art {
+  height: 300px;
+  margin-bottom: 40px;
+}
+.ag-appearance .agent-art .mascot {
+  width: min(100%, 292px);
+}
+.toy-tools {
+  position: absolute;
+  bottom: 12px;
+  left: 8px;
+  right: 8px;
+  display: flex;
+  justify-content: center;
+  gap: 2px;
+}
+.toy-tools button {
+  font-size: 0.81rem;
+  color: var(--soft);
+  padding: 8px 10px;
+  border-radius: var(--pill);
+  min-height: 40px;
+}
+.toy-options {
+  display: grid;
+  gap: 17px;
+  min-width: 0;
+}
+.toy-options legend {
+  font-size: 0.9375rem;
+  letter-spacing: -0.01em;
+  margin-bottom: 7px;
+  padding: 0;
+  font-weight: 450;
+}
+.toy-choices > div,
+.toy-dye > div {
+  display: flex;
+  gap: 6px;
+}
+.toy-choices button {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 0;
+  min-height: 68px;
+  padding: 6px 0;
+  font-size: 0.77rem;
+  color: var(--soft);
+  background: var(--bg);
+  border: 1px solid var(--tag);
+  border-radius: 12px;
+}
+.toy-choices button:is([data-state="on"], [data-state="active"]) {
+  color: var(--text);
+  border-color: var(--accent);
+  background: var(--raised-strong);
+}
+.toy-choices svg {
+  width: 28px;
+  height: 28px;
+}
+.flower-options {
+  gap: 12px;
+  align-content: start;
+  min-height: 378px;
+}
+.flower-tabs {
+  display: flex;
+  background: var(--bg);
+  padding: 4px;
+  border-radius: var(--pill);
+}
+.flower-tabs button {
+  flex: 1;
+  color: var(--soft);
+  font-size: 0.875rem;
+  min-height: 42px;
+  border-radius: var(--pill);
+}
+.flower-tabs button[data-state="active"] {
+  color: var(--button-main-text);
+  background: var(--button-main-fill);
+}
+.flower-pieces > div {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.flower-pieces > div:has(:last-child:nth-child(3)) {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.flower-pieces img {
+  width: min(90%, 64px);
+  height: 32px;
+  object-fit: contain;
+  filter: brightness(1.35);
+}
+.flower-pieces button {
+  background: var(--raised);
+}
+.ag-profile .mascot {
+  max-width: 170px;
+  width: 100%;
+  height: auto;
+}
+.toy-dye circle {
+  stroke: var(--tag);
+  stroke-width: 1px;
+}
+.toy-choices button:is([data-state="on"], [data-state="active"]) svg {
+  color: var(--accent);
+}
+.toy-dye > div {
+  gap: 2px;
+  justify-content: space-between;
+}
+.toy-dye button {
+  position: relative;
+  min-width: 0;
+  display: grid;
+  place-items: center;
+  min-height: 40px;
+  flex: 1;
+  cursor: pointer;
+}
+.toy-dye svg {
+  width: min(100%, 34px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+}
+.toy-dye [aria-pressed="true"] svg,
+.toy-dye [data-custom="true"] svg,
+.toy-dye button:focus-visible svg {
+  outline: 1.5px solid var(--text);
+}
+.toy-options [data-slot="tabs-content"]:not([hidden]) {
+  display: contents;
+}
+.panel-dialog.dye-popover {
+  z-index: 20;
+  width: min(260px, calc(100vw - 32px));
+  padding: 16px;
+  display: grid;
+  gap: 14px;
+  background: var(--raised);
+  color: var(--text);
+  border: 1px solid var(--tag);
+  border-radius: var(--radius-row);
+  box-shadow: var(--dialog-shadow);
+}
+.dye-popover [data-slot="color-picker-area"] {
+  height: 138px;
+  border: 1px solid var(--line);
+}
+.dye-popover [role="slider"] {
+  border: 2px solid var(--text);
+  width: 16px;
+  height: 16px;
+}
+.dye-popover input {
+  padding: 8px 12px;
+  border: 1px solid var(--field-line);
+  background: var(--bg);
+  border-radius: var(--pill);
+  color: var(--text);
+  width: 100%;
+}
+@media (hover: hover) and (pointer: fine) {
+  .toy-tools button:hover,
+  .toy-choices button:is([data-state="off"], [data-state="inactive"]):hover {
+    background: var(--raised-strong);
+    color: var(--text);
+  }
+}
+@media (max-width: 44rem) {
+  .ag-dialog .ag-form-grid {
+    grid-template-columns: minmax(0, 1fr);
+    margin-block: 12px;
+    gap: 12px;
+  }
+  .ag-dialog .ag-appearance {
+    min-height: 0;
+    padding: 6px;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+  }
+  .ag-appearance .agent-art {
+    height: clamp(136px, 21dvh, 210px);
+    margin: 0;
+  }
+  .ag-appearance .agent-art .mascot {
+    width: min(100%, clamp(136px, 21dvh, 210px));
+  }
+  .toy-tools {
+    position: static;
+    flex-direction: column;
+    margin-right: 4px;
+  }
+  .toy-tools button {
+    min-height: 44px;
+  }
+  .toy-options {
+    gap: 12px;
+    align-content: start;
+  }
+  .toy-options legend {
+    margin-bottom: 5px;
+  }
+  .flower-options {
+    min-height: 350px;
+  }
+  .flower-tabs button {
+    font-size: 0.8125rem;
+  }
+  .toy-choices > div {
+    gap: 4px;
+  }
+  .toy-choices button {
+    font-size: clamp(0.65rem, 3vw, 0.78rem);
+    min-height: 62px;
+  }
+  .toy-choices svg {
+    width: 24px;
+    height: 24px;
+  }
+  .ag-dialog footer {
+    gap: 10px;
+    padding-top: 12px;
+  }
+  .ag-dialog footer p {
+    order: 1;
+    flex-basis: 100%;
+  }
+  .ag-dialog footer .panel-primary {
+    flex: 1;
+  }
+  .ag-dialog .ag-btn {
+    padding-inline: 12px;
+  }
+}

@@ -1,0 +1,394 @@
+.admin-reports {
+  --gutter: clamp(16px,2cqw,28px);
+  --separation: clamp(12px,1.4cqw,20px);
+  font-variant-numeric: tabular-nums;
+}
+.report-row,
+.last-update,
+.report-actions,
+.report-actions a,
+.report-actions nav,
+.report-choices button > span,
+.report-box dl div,
+.report-box nav a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.report-row,
+.report-box dl div,
+.report-box nav a {
+  justify-content: space-between;
+}
+.report-row,
+.report-actions {
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.report-header {
+  margin-bottom: var(--content-gap);
+}
+.last-update,
+.report-box p,
+.report-box dt,
+.report-row > span,
+.report-choices button > span,
+.report-choices small,
+.history-tools output {
+  color: var(--soft);
+  font-size: 0.875rem;
+}
+.last-update .glyph {
+  width: 16px;
+  height: 16px;
+}
+.last-update button:hover {
+  color: var(--accent);
+}
+.report-actions nav {
+  padding: 4px 4px 4px 16px;
+  background: var(--card);
+  color: var(--soft);
+  gap: 2px;
+  border-radius: var(--pill);
+}
+.report-actions .glyph {
+  margin-right: 4px;
+}
+.report-actions a {
+  min-height: 36px;
+  padding-inline: 12px;
+  border-radius: var(--pill);
+}
+.report-actions a[aria-current] {
+  background: var(--raised-strong);
+  color: var(--text);
+}
+.report-actions .panel-primary {
+  min-height: 44px;
+  padding-inline: 18px;
+  font-weight: 500;
+  gap: 4px;
+}
+.admin-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--separation);
+}
+.admin-trend,
+.report-box,
+.report-table {
+  border-radius: var(--radius-item);
+  background: var(--card);
+  min-width: 0;
+}
+.admin-trend {
+  grid-column: span 2;
+  display: flex;
+  flex-direction: column;
+}
+.report-box,
+.report-chart {
+  padding: var(--gutter);
+}
+.admin-grid h2 {
+  font-size: clamp(1.25rem, 2.1cqw, 1.6rem);
+  letter-spacing: -0.036em;
+}
+.report-choices {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  padding: 6px;
+  border-bottom: 1px solid var(--tag);
+}
+.report-choices button {
+  border-radius: var(--radius-row);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 16px clamp(8px, 1.2cqw, 20px);
+  gap: 6px;
+  text-align: left;
+}
+.report-choices button[aria-pressed="true"] {
+  background: var(--raised);
+}
+.report-choices button[aria-pressed="true"] > span,
+.admin-grid [data-tone="success"],
+.report-box .success-value {
+  color: var(--accent);
+}
+.admin-grid [data-tone="warning"] {
+  color: var(--warning);
+}
+.report-choices button strong,
+.project-quota strong,
+.report-box .success-value {
+  font-size: clamp(2rem, 3.6cqw, 3.25rem);
+  letter-spacing: var(--title-spacing);
+  font-weight: var(--display-weight);
+  line-height: 1.15;
+  color: var(--text);
+}
+.report-choices small span {
+  color: var(--soft);
+  padding-left: 4px;
+}
+.report-chart,
+.trend-grid {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+.trend-grid {
+  --series: var(--accent);
+  min-height: 174px;
+}
+.trend-grid[data-warning="true"] {
+  --series: var(--warning);
+}
+.trend-grid .plot {
+  margin: 36px 12px 28px;
+  background: repeating-linear-gradient(to bottom, var(--tag) 0 1px, transparent 1px 33.33%);
+  font-size: 0.875rem;
+}
+.trend-grid .plot .bar:not([data-zero="true"]) {
+  background: var(--series);
+  border-radius: 7px 7px 2px 2px;
+  width: min(66%, 48px);
+}
+.trend-grid .plot .bar span {
+  color: var(--text);
+}
+.trend-grid p {
+  position: absolute;
+  inset: 40% 0 auto;
+  padding: 6px;
+  color: var(--soft);
+  text-align: center;
+  background: var(--card);
+  z-index: 1;
+  pointer-events: none;
+}
+.report-box p {
+  margin-top: 6px;
+  line-height: 1.5;
+}
+.report-box dl,
+.report-box nav {
+  margin-top: 16px;
+}
+.report-box dl div,
+.report-box nav a {
+  min-height: 42px;
+}
+.report-box nav a strong,
+.report-box dd {
+  font-weight: 480;
+  margin-left: auto;
+}
+.report-box nav .glyph {
+  color: var(--faint);
+  width: 16px;
+}
+.project-quota .mascot {
+  width: clamp(64px, 7cqw, 96px);
+  height: auto;
+}
+.project-quota progress {
+  width: 100%;
+  height: 14px;
+  margin: 16px 0 0;
+  appearance: none;
+  border: 0;
+  background: var(--raised-strong);
+  border-radius: 4px;
+  mask: repeating-linear-gradient(to right, black 0 calc(4% - 3px), transparent 0 4%);
+  accent-color: var(--accent);
+}
+.project-quota progress::-webkit-progress-bar {
+  background: var(--raised-strong);
+}
+.project-quota progress::-webkit-progress-value {
+  background: var(--accent);
+}
+.project-quota progress[data-full="true"]::-webkit-progress-value {
+  background: var(--warning);
+}
+.project-quota .usage-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  color: var(--accent);
+}
+.project-quota .usage-link:hover {
+  text-decoration: underline;
+}
+.project-quota dl {
+  margin-top: 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--raised-strong);
+}
+.history-tools {
+  margin-block: var(--content-gap);
+}
+.report-table {
+  text-align: left;
+  border-spacing: 0;
+  width: 100%;
+}
+.report-table :is(td, th) {
+  padding: 16px;
+  font-weight: 400;
+}
+.report-table th {
+  color: var(--soft);
+}
+.report-table td p {
+  color: var(--soft);
+  margin-top: 4px;
+}
+.report-box nav button {
+  color: var(--accent);
+  min-height: 44px;
+}
+.report-box nav button:hover {
+  text-decoration: underline;
+}
+.report-table td {
+  border-top: 1px solid var(--tag);
+}
+.report-table td:first-child {
+  white-space: nowrap;
+}
+.report-table [data-state] {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: var(--pill);
+  background: var(--tag);
+}
+.report-table [data-state="done"] {
+  color: var(--success);
+  background: var(--success-bg);
+}
+.report-table [data-state="failed"] {
+  color: var(--warning);
+  background: var(--warning-bg);
+}
+@media (hover: hover) and (pointer: fine) {
+  .report-choices button:hover {
+    background: var(--raised);
+  }
+  .report-actions nav a:hover,
+  .report-box nav a:hover,
+  .report-box nav a:hover .glyph {
+    color: var(--accent);
+  }
+  .trend-grid .plot li:hover .bar:not([data-zero="true"]) {
+    background: var(--text);
+  }
+}
+@container (width < 66rem) {
+  .admin-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .admin-trend {
+    grid-column: 1/-1;
+  }
+}
+@container (width < 50rem) {
+  .report-table,
+  .report-table tbody {
+    display: block;
+  }
+  .report-table thead {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  .report-table tr {
+    display: block;
+    padding: 12px 16px;
+  }
+  .report-table td {
+    display: flex;
+    gap: 10px;
+    justify-content: space-between;
+    align-items: center;
+    text-align: right;
+    padding: 6px 0;
+    border: none;
+  }
+  .report-table td::before {
+    content: attr(data-label);
+    color: var(--soft);
+    flex: none;
+  }
+  .report-table tr + tr {
+    border-top: 1px solid var(--tag);
+  }
+}
+@container (width < 42rem) {
+  .report-choices {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .report-choices button {
+    padding: 12px;
+  }
+  .admin-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .report-actions a,
+  .history-tools a,
+  .report-box nav a {
+    min-height: 44px;
+  }
+  .report-chart .report-row {
+    gap: 4px;
+  }
+  .trend-grid .plot-date {
+    font-size: 0.875rem;
+  }
+  .trend-grid .plot[data-period="7"] li:nth-child(even) .plot-date {
+    display: none;
+  }
+}
+@container (width < 30rem) {
+  .trend-grid .plot[data-period="14"] li:nth-child(3) .plot-date,
+  .trend-grid .plot[data-period="14"] li:nth-child(7) .plot-date,
+  .trend-grid .plot[data-period="14"] li:nth-child(11) .plot-date,
+  .trend-grid .plot[data-period="30"] li:nth-child(6) .plot-date,
+  .trend-grid .plot[data-period="30"] li:nth-child(16) .plot-date {
+    display: none;
+  }
+  .report-actions nav {
+    padding: 4px;
+  }
+  .report-choices small span {
+    padding: 0;
+    display: block;
+  }
+  .report-actions nav .glyph,
+  .report-choices button > span .glyph {
+    display: none;
+  }
+  .report-actions,
+  .report-actions nav {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .report-actions nav a {
+    flex: 1;
+    padding-inline: 4px;
+    justify-content: center;
+  }
+  .report-actions .panel-primary {
+    justify-content: center;
+    width: 100%;
+  }
+}

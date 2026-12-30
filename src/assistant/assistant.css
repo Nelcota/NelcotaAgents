@@ -1,0 +1,322 @@
+.workspace .panel-main:has(> .stage) {
+  height: 100%;
+  padding-block: 0 max(16px, env(safe-area-inset-bottom));
+}
+.stage {
+  --dock: 48rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(min-content, 1fr) auto;
+  min-height: 100%;
+  color: var(--text);
+}
+.stage:has(:is(.stage-history, [data-slot="message-scroller"])) {
+  height: 100%;
+  min-height: 380px;
+  grid-template-rows: minmax(0, 1fr) auto;
+  padding-top: 20px;
+  gap: 20px;
+}
+.stage-note,
+.chat-input {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.stage .stage-intro h2 {
+  line-height: 1.2;
+  font-size: clamp(1.5rem, 3.7cqw, 1.8rem);
+  font-weight: 380;
+  letter-spacing: -0.055em;
+}
+.stage-intro {
+  align-self: center;
+  justify-self: center;
+  text-align: center;
+  padding-block: clamp(24px, 5dvh, 68px) clamp(20px, 3dvh, 42px);
+  max-width: 100%;
+}
+.stage-intro .agent-portrait {
+  width: clamp(124px, 17dvh, 158px);
+  margin: 0 auto clamp(12px, 2.3dvh, 24px);
+  isolation: isolate;
+}
+.stage-intro .agent-portrait::before {
+  --floor-shadow: rgb(0 0 0 / .6);
+  content: "";
+  position: absolute;
+  inset: 89% 17% 0;
+  background: var(--floor-shadow);
+  filter: blur(9px);
+  border-radius: 50%;
+  z-index: -1;
+}
+.stage-intro h2 {
+  text-wrap: balance;
+}
+.stage-intro h2 span,
+.stage-intro p,
+.stage-note,
+.chat-wait,
+.chat-log small {
+  color: var(--faint);
+}
+.stage-intro p {
+  margin: 10px auto 0;
+  max-width: 23rem;
+  text-wrap: balance;
+}
+.stage-dock,
+.stage-history,
+.stage [data-slot="message-scroller"] {
+  width: min(100%, var(--dock));
+  margin-inline: auto;
+  min-width: 0;
+}
+.stage-history {
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.stage-dock {
+  padding-bottom: 1px;
+}
+.stage-note {
+  justify-content: center;
+  text-align: center;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin-bottom: clamp(10px, 2dvh, 20px);
+}
+.stage-note :is(a, button) {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 24px;
+  color: var(--text);
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.stage-suggestions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: clamp(16px, 3.1dvh, 32px);
+}
+.stage-suggestions button {
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-height: 108px;
+  border: 1px solid var(--frame-edge);
+  border-radius: 16px;
+  padding: 12px;
+  background: var(--stage-fill);
+  transition: background-color 150ms ease;
+}
+.stage-suggestions button:first-child {
+  background: var(--button-main-fill);
+  color: var(--button-main-text);
+  border-color: transparent;
+}
+.stage-suggestions strong {
+  margin-top: 10px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+.stage-suggestions span {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  color: var(--faint);
+  font-size: 0.78rem;
+  line-height: 1.35;
+  margin-top: 2px;
+}
+.stage-suggestions button:first-child span {
+  color: color-mix(in srgb, currentColor 75%, transparent);
+}
+.stage-dock [role="alert"] {
+  color: var(--error);
+  margin-bottom: 12px;
+}
+.chat-input {
+  align-items: flex-end;
+  border: 1px solid var(--field-line);
+  border-radius: 25px;
+  background: var(--stage-fill);
+  padding: 6px;
+}
+.chat-input:focus-within {
+  border-color: var(--soft);
+  box-shadow: 0 0 0 1px var(--soft);
+}
+.chat-input textarea {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--text);
+  resize: none;
+  padding: 11px 8px;
+  line-height: 22px;
+  field-sizing: content;
+  min-height: 44px;
+  max-height: min(180px, 23dvh);
+}
+.chat-input textarea::placeholder {
+  color: var(--faint);
+}
+.chat-input button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  color: var(--faint);
+}
+.chat-input .stage-send {
+  background: var(--button-main-fill);
+  color: var(--button-main-text);
+}
+.chat-input button:disabled {
+  cursor: default;
+}
+.stage-menu {
+  padding: 5px;
+  background: var(--card);
+  border: 1px solid var(--tag);
+  border-radius: 14px;
+  z-index: 5;
+  box-shadow: var(--dialog-shadow);
+}
+.stage-menu [role="menuitem"] {
+  padding: 8px 12px;
+  cursor: pointer;
+  border-radius: 10px;
+}
+.stage-menu [data-highlighted] {
+  background: var(--raised-strong);
+  outline: none;
+}
+.stage-menu [data-disabled] {
+  opacity: 0.55;
+  cursor: default;
+}
+.stage [data-slot="message-scroller"] {
+  position: relative;
+  min-height: 0;
+  overflow: hidden;
+}
+.stage .chat-end {
+  position: absolute;
+  bottom: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--raised);
+  border: 1px solid var(--tag);
+  border-radius: 50%;
+}
+.chat-end svg {
+  transform: rotate(180deg);
+}
+.chat-end:not([data-active]),
+.chat-end[data-active="false"] {
+  display: none;
+}
+.chat-log {
+  height: 100%;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--tag) transparent;
+  padding-inline: 6px;
+}
+.chat-log [data-slot="message-scroller-item"] + [data-slot="message-scroller-item"] {
+  margin-top: 28px;
+}
+.chat-log p {
+  font-size: 1rem;
+  line-height: 1.6;
+  white-space: pre-wrap;
+}
+.stage .chat-log h2 {
+  font-size: var(--tiny-size);
+  color: var(--accent);
+  margin-bottom: 8px;
+}
+.chat-question {
+  margin: 0 0 20px auto;
+  width: fit-content;
+  max-width: 88%;
+  background: var(--raised-strong);
+  padding: 14px 20px;
+  border-radius: var(--radius-item) var(--radius-item) 4px var(--radius-item);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .stage-suggestions button:enabled:hover,
+  .chat-input button:enabled:hover {
+    background: var(--raised);
+  }
+  .stage-suggestions button:first-child:enabled:hover,
+  .chat-input .stage-send:enabled:hover {
+    background: var(--menu-text);
+  }
+  .stage-note :is(a, button):hover {
+    color: var(--soft);
+  }
+}
+@container (width < 35rem) {
+  .stage .stage-intro h2 {
+    font-size: 1.44rem;
+  }
+  .stage-intro .agent-portrait {
+    width: clamp(106px, 16dvh, 148px);
+  }
+  .stage-suggestions button {
+    padding: 11px;
+  }
+  .stage-suggestions span {
+    -webkit-line-clamp: 3;
+  }
+  .stage-note {
+    font-size: 0.8125rem;
+  }
+  .task-quota {
+    flex-basis: 100%;
+  }
+  .chat-input {
+    gap: 0;
+  }
+  .chat-input textarea {
+    padding-inline: 2px;
+  }
+}
+@media (max-width: 47.999rem), (pointer: coarse) {
+  .chat-input textarea {
+    font-size: 1rem;
+  }
+  .stage-note :is(a, button) {
+    min-height: 44px;
+  }
+}
+@media (max-height: 40rem) {
+  .stage-intro {
+    padding-block: 16px;
+  }
+  .stage-intro .agent-portrait {
+    width: 88px;
+    margin-bottom: 6px;
+  }
+  .stage-suggestions button {
+    min-height: 78px;
+  }
+  .stage-suggestions strong {
+    margin-top: 4px;
+  }
+}

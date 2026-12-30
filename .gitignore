@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.tanstack/
+.vite/
+.local/
+.claude/settings.local.json
+.env*
+!.env.example
+*.sqlite*
+*.log
