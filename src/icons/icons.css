@@ -27,10 +27,10 @@
 }
 [aria-current="page"] .glyph .glyph-surface ~ .glyph-inset,
 [aria-current="page"] .glyph .glyph-surface ~ [data-move] .glyph-inset {
-  fill: var(--icon-cutout, var(--row-active, var(--bg)));
+  fill: var(--row-active, var(--bg));
 }
 [aria-current="page"] .glyph .glyph-surface ~ .glyph-line {
-  stroke: var(--icon-cutout, var(--row-active, var(--bg)));
+  stroke: var(--row-active, var(--bg));
 }
 
 @media (prefers-reduced-motion: no-preference) {
