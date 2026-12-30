@@ -27,18 +27,6 @@ export const petals = [
   ["Rosa", "#ff99bf"],
   ["Lilás", "#be9efa"],
 ] as const;
-export const threads = [
-  ["Grafite", "#39363e"],
-  ["Marinho", "#264076"],
-  ["Cereja", "#d6374c"],
-  ["Musgo", "#346c53"],
-  ["Café", "#894e32"],
-  ["Mel", "#ecac33"],
-  ["Creme", "#ffebc8"],
-  ["Rosa", "#ed82a6"],
-  ["Violeta", "#895dcc"],
-] as const;
-
 export const flowerDesign = z.strictObject({
   body: z.literal("flower"),
   fur: dye,
@@ -56,7 +44,7 @@ export const flower: Flower = {
   body: "flower",
   fur: petals[0][1],
   hat: "newsboy",
-  fabric: threads[0][1],
+  fabric: "#39363e",
   extra: "none",
 };
 
@@ -76,38 +64,4 @@ const defaults: Partial<Record<Accessory, string>> = {
 
 export function colorOf(look: Flower, piece: Accessory) {
   return look.colors?.[piece] ?? defaults[piece] ?? look.fabric;
-}
-
-export function recolor(look: Flower, piece: Accessory, hex: string): Flower {
-  return { ...look, colors: { ...look.colors, [piece]: hex } };
-}
-
-function pick<T extends readonly [unknown, ...unknown[]]>(options: T): T[number] {
-  return (
-    options[(crypto.getRandomValues(new Uint32Array(1))[0] ?? 0) % options.length] ?? options[0]
-  );
-}
-
-export function randomFlower(): Flower {
-  const hat = pick(hats);
-  const glasses = pick(eyewear);
-  const extra = pick(extras);
-  const sound = pick(audio);
-  const colors: Flower["colors"] = {};
-  for (const item of [hat, glasses, extra, sound]) {
-    if (item !== "none") {
-      colors[item] = pick(threads)[1];
-    }
-  }
-
-  return {
-    body: "flower",
-    fur: pick(petals)[1],
-    fabric: flower.fabric,
-    hat,
-    extra,
-    eyewear: glasses,
-    audio: sound,
-    colors,
-  };
 }

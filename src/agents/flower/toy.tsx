@@ -2,10 +2,16 @@ import { useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 
-import type { Flower } from "./design";
+import { isCast } from "../cast/design";
+import { castUrl, renderCast } from "../cast/paint";
+import type { Look } from "../model";
 import { imageUrl, renderFlower } from "./render";
 
-export function Mascot({ look, resolution }: { look: Flower; resolution?: number }) {
+function renderLook(look: Look, size: number) {
+  return isCast(look) ? renderCast(look, size) : renderFlower(look, size);
+}
+
+export function Mascot({ look, resolution }: { look: Look; resolution?: number }) {
   const preview = useRef<HTMLCanvasElement>(null);
   const [failed, setFailed] = useState(false);
 
@@ -17,7 +23,7 @@ export function Mascot({ look, resolution }: { look: Flower; resolution?: number
 
     let active = true;
     const size = resolution ?? Math.max(96, Math.min(640, Math.ceil(canvas.clientWidth * 2)));
-    renderFlower(look, size)
+    renderLook(look, size)
       .then((result) => {
         if (active) {
           canvas.width = size;
@@ -50,7 +56,7 @@ export function Mascot({ look, resolution }: { look: Flower; resolution?: number
       {failed && (
         <img
           className="mascot"
-          src={imageUrl("base")}
+          src={isCast(look) ? castUrl(look.body) : imageUrl("base")}
           alt="Prévia da personalização indisponível"
         />
       )}
@@ -72,17 +78,17 @@ function encode(canvas: HTMLCanvasElement) {
   });
 }
 
-export function DownloadFlower({ look }: { look: Flower }) {
+export function DownloadMascot({ look }: { look: Look }) {
   const [status, setStatus] = useState<"idle" | "busy" | "error">("idle");
 
   function download() {
     setStatus("busy");
-    renderFlower(look, 1024)
+    renderLook(look, 1024)
       .then(encode)
       .then((blob) => {
         const url = URL.createObjectURL(blob);
         const link = document.createElement("a");
-        link.download = "mascote-flor.png";
+        link.download = "mascote.png";
         link.href = url;
         document.body.append(link);
         link.click();

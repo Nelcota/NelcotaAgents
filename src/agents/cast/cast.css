@@ -1,0 +1,458 @@
+/* Each wrapper owns one kind of motion, so they add up instead of fighting. */
+.cast-actor,
+.cast-actor span,
+.cast-actor canvas,
+.cast-actor img {
+  display: block;
+  pointer-events: none;
+}
+.cast-actor {
+  --cast-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --cast-ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  position: relative;
+  aspect-ratio: 1;
+  opacity: 0;
+  transition: opacity 180ms ease;
+}
+.cast-actor[data-ready="true"] {
+  opacity: 1;
+}
+.cast-pose,
+.cast-act,
+.cast-breath,
+.cast-eyes,
+.cast-layer,
+.cast-ground,
+.cast-tool {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.cast-pose,
+.cast-act,
+.cast-breath {
+  transform-origin: var(--cast-center) 93%;
+}
+.cast-pose {
+  transition: transform 380ms var(--cast-ease-in-out);
+}
+.cast-tool {
+  transform-origin: var(--cast-tool) 95%;
+}
+.cast-eyes {
+  transition: translate 150ms ease-out;
+}
+.cast-actor .cast-eye {
+  position: absolute;
+  translate: -50% -50%;
+}
+.cast-shape {
+  position: absolute;
+  inset: 0;
+  transition: transform 170ms var(--cast-ease-out);
+}
+.cast-shape img {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  width: 185%;
+  max-width: none;
+  opacity: 0;
+}
+.cast-shape .cast-pill {
+  width: 100%;
+}
+.cast-actor:not([data-mood="done"], [data-mood="paused"]) .cast-pill,
+.cast-actor[data-mood="done"] .cast-arch,
+.cast-actor[data-mood="paused"] .cast-bar {
+  opacity: 1;
+}
+
+[data-mood="listening"] .cast-pose {
+  transform: rotate(2.5deg) scale(1.025, 0.985);
+}
+[data-mood="listening"] .cast-eyes {
+  translate: 0 2%;
+}
+[data-mood="listening"] .cast-shape {
+  transform: scale(1.16);
+}
+[data-mood="working"] .cast-shape {
+  transform: scale(1.06, 0.6);
+}
+[data-mood="failed"] .cast-pose {
+  transform: rotate(-6deg) scale(1.02, 0.965);
+}
+[data-mood="failed"] .cast-shape {
+  transform: rotate(18deg) scale(0.96, 0.78);
+}
+[data-mood="failed"] [data-side="right"] .cast-shape {
+  transform: rotate(-18deg) scale(0.96, 0.78);
+}
+[data-mood="paused"] .cast-pose {
+  transform: scale(1.035, 0.94);
+}
+[data-mood="tired"] .cast-pose {
+  transform: rotate(-2.5deg) scale(1.045, 0.925);
+}
+[data-mood="tired"] .cast-shape {
+  transform: translateY(14%) scale(1.05, 0.36);
+}
+
+.cast-actor > :is(.cast-yarn, .cast-battery, .cast-sleep, .cast-star, .cast-dots) {
+  position: absolute;
+  height: auto;
+}
+.cast-yarn {
+  left: 0;
+  bottom: 4%;
+  width: 27%;
+}
+.cast-battery {
+  left: 2%;
+  bottom: 4.5%;
+  width: 15%;
+}
+.cast-sleep {
+  right: 3%;
+  top: 4%;
+  width: 18%;
+}
+.cast-star {
+  left: 41%;
+  top: 34%;
+  width: 11%;
+  opacity: 0;
+}
+.cast-actor > .cast-dots {
+  --cast-dot: #f3e4c8;
+  display: flex;
+  gap: 5%;
+  right: 3%;
+  top: 6%;
+  width: 18%;
+}
+.cast-dots i {
+  flex: 1;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--cast-dot);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cast-pose,
+  .cast-shape,
+  .cast-eyes {
+    transition: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cast-breath {
+    animation: cast-breathe 3.6s ease-in-out infinite;
+  }
+  [data-body="nino"] .cast-breath {
+    animation: cast-drift 4.4s ease-in-out infinite;
+  }
+  [data-mood="paused"] .cast-breath {
+    animation-duration: 5.4s;
+  }
+  [data-mood]:not([data-mood="done"], [data-mood="paused"], [data-mood="tired"]) .cast-eye {
+    animation: cast-blink 5.2s ease-in-out infinite;
+  }
+  [data-body="tico"][data-mood="idle"] [data-side="right"] {
+    animation: cast-wink 7s ease-in-out infinite;
+  }
+  [data-mood="idle"] .cast-act {
+    animation: cast-tilt 7s ease-in-out infinite;
+  }
+  [data-body="flora"][data-mood="idle"] .cast-act {
+    animation-name: cast-bloom;
+  }
+  [data-body="nino"][data-mood="idle"] .cast-act {
+    animation-name: cast-peek;
+  }
+  [data-body="caco"][data-mood="idle"] .cast-act {
+    animation-name: cast-stretch;
+  }
+  [data-mood="working"] .cast-act {
+    animation: cast-sway 1.5s ease-in-out infinite;
+  }
+  [data-mood="working"] .cast-tool {
+    animation: cast-nudge 1.5s ease-in-out infinite;
+  }
+  [data-mood="working"][data-tool="pencil"] .cast-tool {
+    animation: cast-scribble 0.75s ease-in-out infinite;
+  }
+  [data-mood="working"][data-tool="magnifier"] .cast-tool {
+    animation: cast-sweep 2.4s ease-in-out infinite;
+  }
+  .cast-dots i {
+    animation: cast-dot 1.2s ease-in-out infinite;
+  }
+  .cast-dots i:nth-child(2) {
+    animation-delay: 160ms;
+  }
+  .cast-dots i:nth-child(3) {
+    animation-delay: 320ms;
+  }
+  [data-mood="done"] .cast-act {
+    animation: cast-hop 920ms;
+  }
+  [data-mood="done"] .cast-ground {
+    animation: cast-hop-shadow 920ms;
+  }
+  .cast-star {
+    animation: cast-burst 1250ms 230ms var(--cast-ease-out);
+  }
+  .cast-star:nth-of-type(1) {
+    --cast-throw: -330%, -150%;
+  }
+  .cast-star:nth-of-type(2) {
+    --cast-throw: -205%, -290%;
+  }
+  .cast-star:nth-of-type(3) {
+    --cast-throw: 15%, -300%;
+  }
+  .cast-star:nth-of-type(4) {
+    --cast-throw: 220%, -285%;
+  }
+  .cast-star:nth-of-type(5) {
+    --cast-throw: 340%, -140%;
+  }
+  [data-mood="failed"] .cast-act {
+    animation: cast-recoil 620ms;
+  }
+  .cast-yarn {
+    animation: cast-drop 520ms 350ms both;
+  }
+  .cast-battery {
+    animation: cast-settle 320ms var(--cast-ease-out);
+  }
+  .cast-sleep {
+    animation: cast-snooze 3.4s ease-in-out infinite;
+  }
+}
+
+@keyframes cast-breathe {
+  50% {
+    transform: scale(1.012, 0.984);
+  }
+}
+@keyframes cast-drift {
+  50% {
+    transform: translateY(-2.4%) rotate(1.2deg);
+  }
+}
+@keyframes cast-blink {
+  0%,
+  95.5%,
+  100% {
+    transform: none;
+  }
+  97.5% {
+    transform: scaleY(0.1);
+  }
+}
+@keyframes cast-wink {
+  0%,
+  81%,
+  88%,
+  100% {
+    transform: none;
+  }
+  83%,
+  86% {
+    transform: scaleY(0.1);
+  }
+}
+@keyframes cast-tilt {
+  0%,
+  72%,
+  96%,
+  100% {
+    transform: none;
+  }
+  80%,
+  88% {
+    transform: rotate(-4deg);
+  }
+}
+@keyframes cast-bloom {
+  0%,
+  72%,
+  94%,
+  100% {
+    transform: none;
+  }
+  82% {
+    transform: scale(1.035, 1.03);
+  }
+}
+@keyframes cast-peek {
+  0%,
+  72%,
+  96%,
+  100% {
+    transform: none;
+  }
+  80%,
+  88% {
+    transform: translateX(4%) rotate(4deg);
+  }
+}
+@keyframes cast-stretch {
+  0%,
+  72%,
+  95%,
+  100% {
+    transform: none;
+  }
+  80%,
+  86% {
+    transform: scale(0.955, 1.055);
+  }
+  91% {
+    transform: scale(1.03, 0.97);
+  }
+}
+@keyframes cast-sway {
+  0%,
+  100% {
+    transform: rotate(-1.6deg);
+  }
+  50% {
+    transform: rotate(1.6deg);
+  }
+}
+@keyframes cast-nudge {
+  50% {
+    transform: rotate(-5deg) translateY(-1%);
+  }
+}
+@keyframes cast-scribble {
+  0%,
+  100% {
+    transform: rotate(-7deg);
+  }
+  50% {
+    transform: rotate(6deg) translateX(-2%);
+  }
+}
+@keyframes cast-sweep {
+  0%,
+  100% {
+    transform: rotate(5deg);
+  }
+  50% {
+    transform: translateX(-9%) rotate(-9deg);
+  }
+}
+@keyframes cast-dot {
+  0%,
+  60%,
+  100% {
+    transform: none;
+    opacity: 0.45;
+  }
+  30% {
+    transform: translateY(-55%);
+    opacity: 1;
+  }
+}
+@keyframes cast-hop {
+  0% {
+    transform: none;
+    animation-timing-function: var(--cast-ease-out);
+  }
+  13% {
+    transform: scale(1.08, 0.88);
+    animation-timing-function: cubic-bezier(0.33, 1, 0.68, 1);
+  }
+  42% {
+    transform: translateY(-13%) scale(0.96, 1.06);
+    animation-timing-function: cubic-bezier(0.32, 0, 0.67, 0);
+  }
+  66% {
+    transform: scale(1.09, 0.89);
+    animation-timing-function: var(--cast-ease-out);
+  }
+  83% {
+    transform: scale(0.985, 1.02);
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes cast-hop-shadow {
+  42% {
+    opacity: 0.5;
+  }
+  66% {
+    opacity: 1;
+  }
+}
+@keyframes cast-burst {
+  0% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  22%,
+  62% {
+    opacity: 1;
+    transform: translate(var(--cast-throw)) rotate(20deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--cast-throw)) rotate(32deg) scale(0.9);
+  }
+}
+@keyframes cast-recoil {
+  20% {
+    transform: translateX(3%) rotate(7deg) scale(0.95, 1.07);
+  }
+  42% {
+    transform: translateX(-1.5%) rotate(-3deg);
+  }
+  60% {
+    transform: translateX(1%) rotate(2deg);
+  }
+}
+@keyframes cast-drop {
+  0% {
+    opacity: 0;
+    transform: translateY(-70%) rotate(-40deg);
+  }
+  55% {
+    opacity: 1;
+    transform: scale(1.08, 0.88);
+  }
+  76% {
+    transform: translateY(-9%) rotate(8deg);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes cast-settle {
+  0% {
+    opacity: 0;
+    transform: translateY(-30%);
+  }
+}
+@keyframes cast-snooze {
+  0% {
+    opacity: 0;
+    transform: translate(-22%, 34%) scale(0.9);
+  }
+  30%,
+  65% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(12%, -18%) scale(1.05);
+  }
+}

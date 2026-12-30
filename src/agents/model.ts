@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { castDesign } from "./cast/design";
 import { flowerDesign } from "./flower/design";
 
 export const rhythms = ["manual", "daily", "weekdays", "monday"] as const;
@@ -11,7 +12,8 @@ export const rhythmNames = {
 };
 export const MAX_AGENTS = 12;
 export const RUN_EXPIRY_MS = 120000;
-export const design = flowerDesign;
+// Flowers saved before the cast keep their look until the person changes it.
+export const design = z.discriminatedUnion("body", [castDesign, flowerDesign]);
 export const definition = z.strictObject({
   name: z.string().trim().min(1).max(42),
   appearance: design,
@@ -40,5 +42,12 @@ export type Result = {
   output: string;
 };
 export type Reply =
-  | { ok: true; id: string; results?: Result[]; available?: number; nextAt?: string | null }
+  | {
+      ok: true;
+      id: string;
+      runId?: string;
+      results?: Result[];
+      available?: number;
+      nextAt?: string | null;
+    }
   | { ok: false; error: string };

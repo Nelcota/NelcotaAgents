@@ -6,9 +6,9 @@ import { CardContent, CardHeader } from "@/components/ui/card";
 
 import { ArrowRight, Plus } from "../glyphs";
 import type { PanelData } from "../panel/model";
+import { starter } from "./cast/design";
 import { AgentDetail } from "./detail";
 import { Editor } from "./editor";
-import { flower } from "./flower/design";
 import { Launcher } from "./launcher";
 import { type Definition, MAX_AGENTS, type Profile, rhythmNames } from "./model";
 import { AgentPortrait } from "./portrait";
@@ -46,7 +46,7 @@ function Templates() {
 
 const blank: Definition = {
   name: "",
-  appearance: flower,
+  appearance: starter,
   instructions: "",
   task: "",
   rhythm: "manual",

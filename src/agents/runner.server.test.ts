@@ -81,6 +81,22 @@ test("schedule respects ownership, pause, local weekdays and exclusive claims", 
   }
 });
 
+test("a manual run returns the exact record it created, whether it works or fails", async () => {
+  const { database: db, close } = await fixture();
+  try {
+    const job = await create(db, "first");
+    const refusal = { ok: false, error: "Sem resposta" } as const;
+    const failing = { ...config, respond: () => Promise.resolve(refusal) };
+    const reply = await execute(db, job, failing);
+    const [record] = await db.select().from(executions);
+
+    expect(reply).toEqual({ ok: true, id: job.id, runId: String(record?.id) });
+    expect(record).toMatchObject({ status: "failed", output: refusal.error });
+  } finally {
+    await close();
+  }
+});
+
 test("manual and automatic jobs share quotas across deletions and concurrent attempts", async () => {
   const { database: db, close } = await fixture();
   try {

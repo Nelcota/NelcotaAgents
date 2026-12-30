@@ -44,13 +44,13 @@ Users can edit their display name in **Configurações**. The email address is r
 
 ## Personal agents
 
-Open **Meus agentes** at `/painel?aba=agentes` with any active account. Each person can create up to 12 private agents. The starter designs are local SVGs. Saving an agent defaults to manual execution. Choosing a schedule enables recurring tasks in the America/Sao_Paulo time zone.
+Open **Meus agentes** at `/painel?aba=agentes` with any active account. Each person can create up to 12 private agents. Mascots come from a cast of five plush characters (Flora, Bento, Nino, Tico and Caco) with a tool, headwear, a detail and one accent color. Flowers saved before the cast keep their look until the person changes it in the editor. Saving an agent defaults to manual execution. Choosing a schedule enables recurring tasks in the America/Sao_Paulo time zone.
 
 Run `bun run db:migrate` before starting. Both `bun run dev` and `bun run preview` start the web app and scheduler. In production, run `bun run agents:worker` as a persistent process alongside the web server with the same PostgreSQL database, limits and server-only DeepSeek key. It checks for due jobs every 15 seconds after the previous batch completes. After downtime, it runs each overdue routine once and schedules the next future slot. A paused routine skips missed slots. Already claimed runs can finish after pausing.
 
 `AGENT_DAILY_LIMIT` (default 10 per account) and `AGENT_PROJECT_LIMIT` (default 100 across accounts) count manual and scheduled agent requests together. They reset at midnight in Brasília. Zero disables execution. Attempts count even if the provider fails. These are request limits, not a billing cap. The separate administrator chat has its own rate limit.
 
-The provider receives the agent name, instructions, date and current task. Agents produce text only. PostgreSQL stores the agent definition and run history until deletion. The interface shows the last 20 results. Deleting an agent keeps its daily usage counts.
+The provider receives the agent name, instructions, date and current task. Agents produce text only. PostgreSQL stores the agent definition and run history until deletion. The interface shows the last 20 results. After a manual run, the mascot reacts once and the result appears below it. Deleting an agent keeps its daily usage counts.
 
 ## DeepSeek assistant
 
@@ -80,7 +80,7 @@ Blocking a user ends their sessions and prevents sign-in until unblocked. Sessio
 
 - `src/routes/` connects TanStack Start to the access screen, protected dashboard and auth API.
 - `src/admin/` contains the directory, administrative actions, confirmation dialogs and project reports.
-- `src/agents/` contains the mascot editor, private routines, quotas and worker.
+- `src/agents/` contains the mascot editor, private routines, quotas and worker. In `cast/`, `layout.ts` places every piece in one frame, `paint.ts` draws it for still portraits and PNG files, and `cast.css` holds all motion, chosen by `data-mood`.
 - `src/assistant/` contains the chat UI, input validation, authorization and server-side DeepSeek client.
 - `src/panel/` contains the dashboard navigation, account views and update handlers. `src/auth/server/panel.server.ts` selects the session details the browser can display.
 - `src/auth/access.tsx` keeps the brand and artwork outside the transitioning panel. `credentials.ts` defines the validation rules shared by the browser and server.
@@ -102,10 +102,10 @@ For non-local hosting, configure a dedicated secret, an HTTPS origin without a t
 
 ## UI components
 
-Use the local shadcn/ui components in `src/components/ui`. The registry sources are part of this repository. The project uses the Radix style, its own glyphs in `src/glyphs.tsx` and the original Flor renderer in `src/agents/flower`. Button variants reuse existing CSS classes. `design/ui.css` loads Tailwind utilities without Preflight so screen styles and Geist typography stay in control.
+Use the local shadcn/ui components in `src/components/ui`. The registry sources are part of this repository. The project uses the Radix style, its own glyphs in `src/glyphs.tsx` the cast in `src/agents/cast` and the original Flor renderer in `src/agents/flower`, kept for saved flowers. Button variants reuse existing CSS classes. `design/ui.css` loads Tailwind utilities without Preflight so screen styles and Geist typography stay in control.
 
 - [ReUI](https://reui.io) supplies the Data Grid in `src/components/reui/data-grid`. Keep filtering and pagination on the server. The pagination links preserve search parameters and browser history.
-- [Dice UI](https://diceui.com) supplies the color picker. Its controlled value is a six-digit hex color used for the flower and its accessories.
+- [Dice UI](https://diceui.com) supplies the color picker. Its controlled value is a six-digit hex color used for the mascot and its accessories.
 
 Preview registry updates before merging. Review glyphs, local classes and the server pagination adapter before replacing files.
 

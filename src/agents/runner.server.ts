@@ -111,7 +111,7 @@ export async function execute(db: Database, job: Job, config = defaultConfig): P
     })
     .where(eq(executions.id, work.runId));
 
-  return { ok: true, id: job.id };
+  return { ok: true, id: job.id, runId: work.runId };
 }
 
 export async function runDue(db: Database, config = defaultConfig) {
