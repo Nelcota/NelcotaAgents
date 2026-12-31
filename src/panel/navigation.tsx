@@ -1,5 +1,5 @@
 import { Link, useSearch } from "@tanstack/react-router";
-import { type CSSProperties, useEffect, useRef, useState } from "react";
+import { type CSSProperties, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { Avatar as AvatarRoot, AvatarFallback } from "@/components/ui/avatar";
 import {
@@ -247,11 +247,26 @@ function Brand() {
   );
 }
 
+// Closing from the keyboard must not leave the focus inside the hidden menu.
+function useFocusReturn(open: boolean) {
+  const toggle = useRef<HTMLButtonElement>(null);
+  const pagesPanel = useRef<HTMLDivElement>(null);
+
+  useLayoutEffect(() => {
+    if (!open && pagesPanel.current?.contains(document.activeElement) === true) {
+      toggle.current?.focus();
+    }
+  }, [open]);
+
+  return { toggle, pagesPanel };
+}
+
 export function Sidebar({ account, section }: NavProps) {
   const { open, state, isMobile, toggleSidebar } = useSidebar();
   const { modelo } = useSearch({ from: "/painel" });
   const showModels =
     account.agents.length < MAX_AGENTS && (account.agents.length === 0 || modelo !== undefined);
+  const { toggle, pagesPanel } = useFocusReturn(open);
   const label = open ? "Recolher menu" : "Expandir menu";
 
   return (
@@ -259,6 +274,7 @@ export function Sidebar({ account, section }: NavProps) {
       <Drawer account={account} section={section} />
       <div className="rail">
         <Button
+          ref={toggle}
           type="button"
           size="icon"
           className="toggle-nav"
@@ -295,7 +311,7 @@ export function Sidebar({ account, section }: NavProps) {
           </PopoverContent>
         </Popover>
       </div>
-      <div id="panel-pages">
+      <div id="panel-pages" ref={pagesPanel} inert={!open}>
         <Brand />
         <PageLinks account={account} section={section} />
       </div>

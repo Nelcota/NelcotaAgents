@@ -402,6 +402,7 @@
 }
 #panel-pages {
   width: var(--nav-width);
+  overflow: hidden;
   background: var(--sidebar-bg);
   border: 1px solid var(--frame-edge);
   border-right: 0;
@@ -419,14 +420,38 @@
   letter-spacing: -0.045em;
 }
 .open-nav,
-.rail .nav-label,
-.sidebar[data-state="collapsed"] #panel-pages {
+.rail .nav-label {
   display: none;
+}
+.sidebar[data-state="collapsed"] #panel-pages {
+  width: 0;
+  border-width: 0;
+  visibility: hidden;
+}
+/* The pages keep their full width while the frame closes over them, so no label wraps. */
+#panel-pages > * {
+  width: calc(var(--nav-width) - 1px);
+}
+.sidebar[data-state="collapsed"] #panel-pages > * {
+  opacity: 0;
+  translate: -10px 0;
+}
+/* The stitch stands for the menu: tall when open, short when closed, and it leans to where it goes. */
+.workspace .toggle-nav[aria-expanded="false"] .glyph [data-move] {
+  transform: scaleY(0.5);
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .workspace .toggle-nav[aria-expanded="true"]:hover .glyph [data-move] {
+    transform: translateX(-1.5px) scaleY(0.75);
+  }
+  .workspace .toggle-nav[aria-expanded="false"]:hover .glyph [data-move] {
+    transform: translateX(1.5px) scaleY(0.8);
+  }
 }
 @media (min-width: 48rem) and (max-width: 63.99rem) {
   #panel-pages {
     --sb-inset: 7px;
-    width: 13.5rem;
+    --nav-width: 13.5rem;
   }
 }
 @media (max-width: 47.999rem) {
@@ -452,40 +477,6 @@
   }
   .workspace .crumbs {
     background: transparent;
-  }
-}
-@media (prefers-reduced-motion: no-preference) {
-  .panel-dialog.mobile[data-state="open"] {
-    animation: enter-menu 220ms var(--ease-out);
-  }
-  .panel-dialog.mobile[data-state="closed"] {
-    animation: leave-menu 150ms var(--ease-out);
-  }
-  .panel-dialog.veil:has(+ .mobile) {
-    animation: veil-menu 180ms ease-out;
-  }
-  .panel-dialog.veil[data-state="closed"]:has(+ .mobile) {
-    animation: hide-veil 150ms var(--ease-out);
-  }
-}
-@keyframes enter-menu {
-  from {
-    transform: translateX(-100%);
-  }
-}
-@keyframes leave-menu {
-  to {
-    transform: translateX(-100%);
-  }
-}
-@keyframes veil-menu {
-  from {
-    opacity: 0;
-  }
-}
-@keyframes hide-veil {
-  to {
-    opacity: 0;
   }
 }
 :where(.workspace, .panel-dialog)

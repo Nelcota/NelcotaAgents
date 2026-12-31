@@ -1,0 +1,172 @@
+/* Motion here explains where something came from or went. Page content, numbers and the search,
+   which opens from the keyboard, never move. Dialogs center themselves with transform, so the
+   keyframes only use the separate scale, translate and opacity properties. */
+:root {
+  /* The phone drawer covers the page, so it starts fast. The sidebar pushes it, so it eases in. */
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --sidebar-time: 260ms;
+}
+/* What is leaving no longer catches the next click. */
+.panel-dialog[data-state="closed"] {
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #panel-pages {
+    transition:
+      width var(--sidebar-time) var(--ease-in-out),
+      border-width 0s,
+      visibility 0s;
+  }
+  .sidebar[data-state="collapsed"] #panel-pages {
+    transition-delay: 0s, var(--sidebar-time), var(--sidebar-time);
+  }
+  #panel-pages > * {
+    transition:
+      opacity 160ms ease 100ms,
+      translate var(--sidebar-time) var(--ease-in-out);
+  }
+  .sidebar[data-state="collapsed"] #panel-pages > * {
+    transition-duration: 140ms, var(--sidebar-time);
+    transition-delay: 0s;
+  }
+  /* Someone tabbing in right after opening must see where the focus is. */
+  #panel-pages:focus-within > * {
+    transition: none;
+  }
+  .workspace > :is(.crumbs, .panel-body) {
+    transition: border-radius var(--sidebar-time) var(--ease-in-out);
+  }
+  .toggle-nav .glyph [data-move] {
+    transition: transform var(--sidebar-time) var(--ease-in-out);
+  }
+
+  [data-slot="collapsible-content"][data-state="open"] {
+    overflow: hidden;
+    animation: unfold 200ms var(--ease-out);
+  }
+  [data-slot="collapsible-content"][data-state="closed"] {
+    overflow: hidden;
+    animation: fold 160ms var(--ease-out);
+  }
+  .nav-item[data-slot="collapsible-trigger"] .glyph:last-child,
+  .ag-result button svg {
+    transition: transform 180ms var(--ease-out);
+  }
+
+  .floating[data-state="open"] {
+    animation: surface-in 150ms var(--ease-out);
+  }
+  .floating[data-state="closed"] {
+    animation: surface-out 100ms var(--ease-out);
+  }
+
+  :is(.ag-dialog, .session-details, .settings-dialog)[data-state="open"] {
+    animation: dialog-in 200ms var(--ease-out);
+  }
+  /* Confirmations leave at once. While one fades, Enter would still press the button in focus. */
+  :is(.ag-dialog, .settings-dialog)[data-state="closed"] {
+    animation: dialog-out 140ms var(--ease-out);
+  }
+  .panel-dialog.veil[data-state="open"]:not(:has(+ .finder)) {
+    animation: veil-in 180ms ease-out;
+  }
+  .panel-dialog.veil[data-state="closed"]:not(:has(+ .finder)) {
+    animation: veil-out 140ms ease-out;
+  }
+  .panel-dialog.veil[data-state="closed"]:has(+ .mobile) {
+    animation: veil-out 200ms ease-out;
+  }
+  .panel-dialog.mobile[data-state="open"] {
+    animation: drawer-in 300ms var(--ease-drawer);
+  }
+  .panel-dialog.mobile[data-state="closed"] {
+    animation: drawer-out 200ms var(--ease-drawer);
+  }
+
+  .stage-suggestions button,
+  .agent-card,
+  .list-filters a {
+    transition:
+      scale 160ms var(--ease-out),
+      background-color 150ms ease,
+      color 150ms ease;
+  }
+  .stage-suggestions button:enabled:active,
+  .agent-card:active,
+  .list-filters a:active {
+    scale: 0.985;
+  }
+}
+/* The mascot is the one thing on a card that greets the pointer. */
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .agent-card .agent-portrait {
+    transition: translate 220ms var(--ease-out);
+  }
+  .agent-card:hover .agent-portrait {
+    translate: 0 -4px;
+  }
+}
+
+@keyframes unfold {
+  from {
+    height: 0;
+    opacity: 0;
+  }
+  to {
+    height: var(--fold-height);
+  }
+}
+@keyframes fold {
+  from {
+    height: var(--fold-height);
+  }
+  to {
+    height: 0;
+    opacity: 0;
+  }
+}
+@keyframes surface-in {
+  from {
+    opacity: 0;
+    scale: 0.97;
+  }
+}
+@keyframes surface-out {
+  to {
+    opacity: 0;
+    scale: 0.98;
+  }
+}
+@keyframes dialog-in {
+  from {
+    opacity: 0;
+    scale: 0.98;
+    translate: 0 8px;
+  }
+}
+@keyframes dialog-out {
+  to {
+    opacity: 0;
+    scale: 0.985;
+  }
+}
+@keyframes veil-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes veil-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes drawer-in {
+  from {
+    translate: -100% 0;
+  }
+}
+@keyframes drawer-out {
+  to {
+    translate: -100% 0;
+  }
+}

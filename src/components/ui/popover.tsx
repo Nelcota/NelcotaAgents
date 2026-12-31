@@ -1,6 +1,8 @@
 import { Popover as PopoverPrimitive } from "radix-ui";
 import * as React from "react";
 
+import { cn } from "@/lib/utils";
+
 function Popover({ ...props }: React.ComponentProps<typeof PopoverPrimitive.Root>) {
   return <PopoverPrimitive.Root data-slot="popover" {...props} />;
 }
@@ -11,6 +13,7 @@ function PopoverTrigger({ ...props }: React.ComponentProps<typeof PopoverPrimiti
 
 function PopoverContent({
   className,
+  style,
   align = "center",
   sideOffset = 4,
   ...props
@@ -21,7 +24,8 @@ function PopoverContent({
         data-slot="popover-content"
         align={align}
         sideOffset={sideOffset}
-        className={className}
+        className={cn("floating", className)}
+        style={{ transformOrigin: "var(--radix-popover-content-transform-origin)", ...style }}
         {...props}
       />
     </PopoverPrimitive.Portal>
