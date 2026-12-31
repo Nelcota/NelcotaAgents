@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { InputGroup, InputGroupInput } from "@/components/ui/input-group";
 
-import { Eye, EyeOff, LockKeyhole, Mail } from "../../glyphs";
+import { Eye, EyeOff, LockKeyhole, Mail } from "../../icons/people";
 import { MAX_EMAIL, MAX_PASSWORD, MIN_PASSWORD } from "../credentials";
 import type { AccessProblem, Mode } from "./submission";
 

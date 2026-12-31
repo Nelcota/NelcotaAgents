@@ -19,7 +19,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 
-import { Ban, Ellipsis, LogOut, ShieldCheck } from "../glyphs";
+import { Ellipsis, LogOut } from "../icons/navigation";
+import { Ban, ShieldCheck } from "../icons/people";
 import { manageUser } from "./actions";
 import type { Member, UserAction } from "./model";
 

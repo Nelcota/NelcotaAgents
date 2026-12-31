@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { InputGroup, InputGroupInput } from "@/components/ui/input-group";
 
 import { MAX_NAME, MAX_PASSWORD, MIN_PASSWORD } from "../auth/credentials";
-import { Eye, EyeOff } from "../glyphs";
+import { Eye, EyeOff } from "../icons/people";
 import { displayName, formatDate, type PanelData } from "./model";
 import { Avatar } from "./navigation";
 import { useChange } from "./use-change";

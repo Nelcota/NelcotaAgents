@@ -11,7 +11,10 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 
-import { ChatBubble, ChevronRight, Clock, Search, Settings, X } from "../glyphs";
+import { Edit, Repeat } from "../icons/actions";
+import { ChevronLeft, ChevronRight, Settings, X } from "../icons/navigation";
+import { History } from "../icons/status";
+import { Spark } from "../icons/work";
 import { formatDate } from "../panel/model";
 import { Composer, Introduction } from "../panel/stage";
 import { manageAgent } from "./actions";
@@ -217,20 +220,20 @@ function quotaMessage(available: number | undefined) {
 function taskSuggestions(agent: Profile, previous: Result | undefined) {
   return [
     {
-      icon: <ChatBubble />,
+      icon: <Spark />,
       label: "Usar tarefa padrão",
       description: agent.task,
       text: agent.task,
     },
     previous !== undefined
       ? {
-          icon: <Clock />,
+          icon: <Repeat />,
           label: "Repetir última tarefa",
           description: previous.prompt,
           text: previous.prompt,
         }
       : {
-          icon: <Search />,
+          icon: <Edit />,
           label: "Definir uma nova tarefa",
           description: "Escreva um pedido só para esta execução.",
           text: "Objetivo: \nResultado esperado: ",
@@ -359,6 +362,17 @@ function Greeting({
   );
 }
 
+function HistoryToggle({ open, toggle }: { open: boolean; toggle: () => void }) {
+  const Icon = open ? ChevronLeft : History;
+
+  return (
+    <Button type="button" aria-pressed={open} onClick={toggle}>
+      <Icon />
+      {open ? "Voltar" : "Histórico"}
+    </Button>
+  );
+}
+
 export function AgentDetail({ agent }: { agent: Profile }) {
   const [version, setVersion] = useState(0);
   const [history, setHistory] = useState(false);
@@ -395,17 +409,13 @@ export function AgentDetail({ agent }: { agent: Profile }) {
         historyError={historyError}
         run={run}
       >
-        <Button
-          type="button"
-          aria-pressed={history}
-          onClick={() => {
+        <HistoryToggle
+          open={history}
+          toggle={() => {
             run.hear();
             setHistory(!history);
           }}
-        >
-          <Clock />
-          {history ? "Voltar" : "Histórico"}
-        </Button>
+        />
         <ProfileCard
           key={agent.nextAt}
           agent={agent}

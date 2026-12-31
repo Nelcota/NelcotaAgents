@@ -15,7 +15,7 @@ import { Input } from "@/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
 
-import { ArrowRight, ChevronLeft, X } from "../glyphs";
+import { ArrowRight, ChevronLeft, X } from "../icons/navigation";
 import { castFrom, isCast, randomCast } from "./cast/design";
 import { CastOptions } from "./cast/options";
 import { DownloadMascot, Mascot } from "./flower/toy";

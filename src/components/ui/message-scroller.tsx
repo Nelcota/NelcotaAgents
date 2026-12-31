@@ -9,7 +9,7 @@ import {
 import * as React from "react";
 
 import { Button } from "@/components/ui/button";
-import { ArrowUp } from "@/glyphs";
+import { ArrowUp } from "@/icons/navigation";
 
 function MessageScrollerProvider(
   props: React.ComponentProps<typeof MessageScrollerPrimitive.Provider>,

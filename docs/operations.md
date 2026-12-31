@@ -114,12 +114,12 @@ The esbuild override pins the transitive version used by Drizzle Kit's legacy lo
 
 ### UI components
 
-Use the local shadcn/ui components in `src/components/ui`. The registry sources are part of this repository. The project uses the Radix style, its own glyphs in `src/glyphs.tsx` and the [mascot renderer](../src/agents/cast/paint.ts) that combines local WebP layers. Button variants reuse existing CSS classes. `design/ui.css` loads Tailwind utilities without Preflight so screen styles and Geist typography stay in control.
+Use the local shadcn/ui components in `src/components/ui`. The registry sources are part of this repository. The project uses the Radix style, its own icons in `src/icons`, where a solid stitch taken from the mascots' eyes marks each drawing and moves on hover (`icons.css`), and the [mascot renderer](../src/agents/cast/paint.ts) that combines local WebP layers. Button variants reuse existing CSS classes. `design/ui.css` loads Tailwind utilities without Preflight so screen styles and Geist typography stay in control.
 
 - [ReUI](https://reui.io) supplies the Data Grid in `src/components/reui/data-grid`. Keep filtering and pagination on the server. The pagination links preserve search parameters and browser history.
 - [Dice UI](https://diceui.com) supplies the color picker. Its controlled value is a six-digit hex color used for the mascot and its accessories.
 
-Preview registry updates before merging. Review glyphs, local classes and the server pagination adapter before replacing files.
+Preview registry updates before merging. Review icons, local classes and the server pagination adapter before replacing files.
 
 ```sh
 bunx --bun shadcn add button @reui/data-grid @diceui/color-picker --dry-run

@@ -4,7 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { CardContent, CardHeader } from "@/components/ui/card";
 
-import { ArrowRight, Plus } from "../glyphs";
+import { ArrowRight, Plus } from "../icons/navigation";
 import type { PanelData } from "../panel/model";
 import { starter } from "./cast/design";
 import { AgentDetail } from "./detail";

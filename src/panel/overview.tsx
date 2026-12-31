@@ -14,15 +14,9 @@ import {
   TableRow,
 } from "@/components/ui/table";
 
-import {
-  Clock,
-  Ellipsis,
-  Laptop,
-  MonitorSmartphone,
-  Search,
-  ShieldCheck,
-  Smartphone,
-} from "../glyphs";
+import { Ellipsis, Search } from "../icons/navigation";
+import { Laptop, MonitorSmartphone, ShieldCheck, Smartphone } from "../icons/people";
+import { Clock } from "../icons/status";
 import { formatDate, type PanelData } from "./model";
 import { SessionDetails } from "./session-details";
 import { useChange } from "./use-change";

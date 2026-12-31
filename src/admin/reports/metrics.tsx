@@ -6,7 +6,9 @@ import { Button } from "@/components/ui/button";
 
 import { flower, petals } from "../../agents/flower/design";
 import { Mascot } from "../../agents/flower/toy";
-import { ArrowUpRight, Bot, Chart, ChevronRight, Clock, Users } from "../../glyphs";
+import { ArrowUpRight, Bot, ChevronRight, Runs } from "../../icons/navigation";
+import { Users } from "../../icons/people";
+import { Failure } from "../../icons/status";
 import { Plot } from "../../panel/illustrations";
 import type { DirectoryQuery, ReportQuery } from "../model";
 import { exportDaily, type Metrics, summarize } from "./summary";
@@ -22,10 +24,10 @@ const operator = {
   audio: "headphones",
 } as const;
 const indicators = [
-  { id: "runs", label: "Execuções", icon: Chart },
+  { id: "runs", label: "Execuções", icon: Runs },
   { id: "users", label: "Novos usuários", icon: Users },
   { id: "agents", label: "Agentes criados", icon: Bot },
-  { id: "failed", label: "Falhas", icon: Clock },
+  { id: "failed", label: "Falhas", icon: Failure },
 ] as const;
 type Metric = (typeof indicators)[number];
 type Totals = ReturnType<typeof summarize>;

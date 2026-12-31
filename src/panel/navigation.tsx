@@ -20,7 +20,8 @@ import { MAX_AGENTS, type Profile, rhythmNames } from "../agents/model";
 import { AgentPortrait } from "../agents/portrait";
 import { type Preset, presets } from "../agents/presets";
 import { client } from "../auth/client";
-import { Bot, ChevronRight, Home, KeyRound, LogOut, Menu, PanelToggle, X } from "../glyphs";
+import { Bot, ChevronRight, Home, LogOut, Menu, PanelToggle, X } from "../icons/navigation";
+import { KeyRound } from "../icons/people";
 import { Finder } from "./finder";
 import {
   displayName,

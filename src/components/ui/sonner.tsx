@@ -1,6 +1,6 @@
 import { Toaster as Sonner, type ToasterProps } from "sonner";
 
-import { ShieldCheck } from "@/glyphs";
+import { Success } from "@/icons/status";
 
 export function Toaster(props: ToasterProps) {
   return (
@@ -9,7 +9,7 @@ export function Toaster(props: ToasterProps) {
       theme="dark"
       position="bottom-center"
       duration={3500}
-      icons={{ success: <ShieldCheck /> }}
+      icons={{ success: <Success /> }}
       toastOptions={{ unstyled: true, className: "panel-dialog panel-feedback" }}
       {...props}
     />

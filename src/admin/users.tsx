@@ -15,7 +15,9 @@ import { Empty } from "@/components/ui/empty";
 import { InputGroup, InputGroupInput } from "@/components/ui/input-group";
 
 import { MAX_EMAIL } from "../auth/credentials";
-import { Calendar, ChevronLeft, ChevronRight, Mail, Search, ShieldCheck } from "../glyphs";
+import { ChevronLeft, ChevronRight, Search } from "../icons/navigation";
+import { Mail, ShieldCheck } from "../icons/people";
+import { Calendar } from "../icons/status";
 import type { PanelData } from "../panel/model";
 import { Avatar } from "../panel/navigation";
 import { PAGE_SIZE } from "./model";

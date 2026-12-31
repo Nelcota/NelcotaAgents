@@ -4,7 +4,8 @@ import { Button } from "@/components/ui/button";
 
 import { Launcher } from "../agents/launcher";
 import { MAX_AGENTS } from "../agents/model";
-import { ArrowRight, ArrowUpRight, Laptop, Settings, Smartphone } from "../glyphs";
+import { ArrowRight, ArrowUpRight, Settings } from "../icons/navigation";
+import { Laptop, Smartphone } from "../icons/people";
 import { ActivityChart } from "./illustrations";
 import { displayName, formatDate, type PanelData, panelTarget } from "./model";
 import { SessionDetails } from "./session-details";
