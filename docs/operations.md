@@ -102,7 +102,7 @@ The esbuild override pins the transitive version used by Drizzle Kit's legacy lo
 
 - `src/routes/` connects TanStack Start to the access screen, protected dashboard and auth API.
 - `src/admin/` contains the directory, administrative actions, confirmation dialogs and project reports.
-- `src/agents/` contains the mascot editor, private routines, quotas and worker.
+- `src/agents/` contains the mascot editor, private routines, quotas and worker. In `cast/`, `layout.ts` places every piece in one frame, `paint.ts` draws it for still portraits and PNG files, and `cast.css` holds all motion, chosen by `data-mood`. `flower/` still draws the flowers saved before the cast. They keep their look until the person changes it in the editor.
 - `src/assistant/` contains the chat UI, input validation, authorization and server-side DeepSeek client.
 - `src/panel/` contains the dashboard navigation, account views and update handlers. `src/auth/server/panel.server.ts` selects the session details the browser can display.
 - `src/auth/access.tsx` keeps the brand and artwork outside the transitioning panel. `credentials.ts` defines the validation rules shared by the browser and server.
@@ -114,10 +114,10 @@ The esbuild override pins the transitive version used by Drizzle Kit's legacy lo
 
 ### UI components
 
-Use the local shadcn/ui components in `src/components/ui`. The registry sources are part of this repository. The project uses the Radix style, its own glyphs in `src/glyphs.tsx` and the [mascot renderer](../src/agents/flower/render.ts) that combines local WebP layers. Button variants reuse existing CSS classes. `design/ui.css` loads Tailwind utilities without Preflight so screen styles and Geist typography stay in control.
+Use the local shadcn/ui components in `src/components/ui`. The registry sources are part of this repository. The project uses the Radix style, its own glyphs in `src/glyphs.tsx` and the [mascot renderer](../src/agents/cast/paint.ts) that combines local WebP layers. Button variants reuse existing CSS classes. `design/ui.css` loads Tailwind utilities without Preflight so screen styles and Geist typography stay in control.
 
 - [ReUI](https://reui.io) supplies the Data Grid in `src/components/reui/data-grid`. Keep filtering and pagination on the server. The pagination links preserve search parameters and browser history.
-- [Dice UI](https://diceui.com) supplies the color picker. Its controlled value is a six-digit hex color used for the flower and its accessories.
+- [Dice UI](https://diceui.com) supplies the color picker. Its controlled value is a six-digit hex color used for the mascot and its accessories.
 
 Preview registry updates before merging. Review glyphs, local classes and the server pagination adapter before replacing files.
 

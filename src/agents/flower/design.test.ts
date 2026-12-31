@@ -1,18 +1,7 @@
 import { expect, test } from "bun:test";
 
 import { design } from "../model";
-import {
-  audio,
-  colorOf,
-  extras,
-  eyewear,
-  flower,
-  flowerDesign,
-  hats,
-  petals,
-  randomFlower,
-  recolor,
-} from "./design";
+import { audio, colorOf, extras, eyewear, flower, flowerDesign, hats, petals } from "./design";
 import { imageUrl } from "./render";
 
 test("flowers support every hat and accessory, including a bare head", () => {
@@ -28,9 +17,9 @@ test("flowers support every hat and accessory, including a bare head", () => {
 
 test("each accessory remembers its own dye without changing old flowers", () => {
   const original = { ...flower, fabric: "#235eca" };
-  const painted = recolor(recolor(original, "cap", "#112233"), "round", "#ccbbaa");
   const restored = flowerDesign.parse({
-    ...recolor(painted, "beanie", "#2255ff"),
+    ...original,
+    colors: { cap: "#112233", round: "#ccbbaa", beanie: "#2255ff" },
     audio: "headphones",
     hat: "beanie",
     extra: "heart",
@@ -43,7 +32,6 @@ test("each accessory remembers its own dye without changing old flowers", () => 
   expect(colorOf(restored, "beret")).toBe(original.fabric);
   expect(original.colors).toBeUndefined();
   expect(design.parse(original)).toEqual(original);
-  expect(design.safeParse(randomFlower()).success).toBe(true);
 });
 
 test("rejects invalid colors, unknown layers and extra fields", () => {

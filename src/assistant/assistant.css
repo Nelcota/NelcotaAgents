@@ -41,7 +41,14 @@
   margin: 0 auto clamp(12px, 2.3dvh, 24px);
   isolation: isolate;
 }
-.stage-intro .agent-portrait::before {
+.stage-intro .agent-portrait[data-live] {
+  width: clamp(170px, 27dvh, 250px);
+  margin-bottom: 8px;
+}
+.stage-outcome .stage-intro {
+  padding-block: 0 20px;
+}
+.stage-intro .agent-portrait:not([data-live])::before {
   --floor-shadow: rgb(0 0 0 / .6);
   content: "";
   position: absolute;

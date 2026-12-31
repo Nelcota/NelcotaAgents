@@ -10,7 +10,10 @@ export function useAgentAction() {
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
 
-  async function submit(command: Exclude<Command, { action: "history" }>, done?: () => void) {
+  async function submit(
+    command: Exclude<Command, { action: "history" }>,
+    done?: (runId?: string) => void,
+  ) {
     setPending(true);
     setError("");
     try {
@@ -32,7 +35,7 @@ export function useAgentAction() {
         });
       }
 
-      done?.();
+      done?.(reply.runId);
     } catch {
       setError("Falha na conexão. Atualize a página antes de tentar de novo.");
     } finally {
@@ -40,7 +43,7 @@ export function useAgentAction() {
     }
   }
 
-  function send(command: Parameters<typeof submit>[0], done?: () => void) {
+  function send(command: Parameters<typeof submit>[0], done?: (runId?: string) => void) {
     submit(command, done).catch(() => setError("Falha ao concluir a operação."));
   }
 

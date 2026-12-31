@@ -22,9 +22,9 @@ Start with **Nilo** for daily planning, **Vega** for short lessons, **VSL** for 
 | Define the task                                                                                                                   | Design the mascot                                                                                                                    |
 | --------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
 | [![VSL workspace with options to draft or review a sales script](docs/screenshots/workspace.jpg)](docs/screenshots/workspace.jpg) | [![Nilo in the mascot editor with color swatches and a selection of hats](docs/screenshots/editor.jpg)](docs/screenshots/editor.jpg) |
-| Save a default prompt or give the agent a different task for a single run.                                                        | Pick colors and accessories, then export the mascot as a transparent PNG.                                                            |
+| Save a default prompt or give the agent a different task for a single run.                                                        | Pick one of five characters, its tool, colors and accessories, then export a transparent PNG.                                                         |
 
-Run a task on demand, every day, on weekdays or on Mondays. The scheduler uses Brasília time. Open **Histórico** to read the last 20 results for an agent.
+Run a task on demand, every day, on weekdays or on Mondays. The scheduler uses Brasília time. The mascot reacts to the run and shows the result below it. Open **Histórico** to read the last 20 results for an agent.
 
 ### Administration
 
@@ -79,7 +79,7 @@ Open [localhost:3000](http://localhost:3000) and select **Criar conta**. The dev
 1. Open **Meus agentes** and select **Usar modelo** on Nilo.
 2. Choose **Usar a tarefa sugerida** or enter your own request. For example, _Organize minha manhã em três blocos de foco com pausas de dez minutos._
 3. Use the arrow to open the mascot editor. Choose **Configurar agente**, review the instructions and leave **Frequência** set to **Sob demanda**.
-4. Select **Criar agente**. When Nilo opens, click the **Executar agora** arrow. You can revisit the result in **Histórico**.
+4. Select **Criar agente**. When Nilo opens, click the **Executar agora** arrow. The result appears below the mascot. You can revisit the result in **Histórico**.
 
 Each run sends the agent’s name, instructions, date and task to DeepSeek. The app stores the resulting text in PostgreSQL. By default, manual and scheduled runs share a daily allowance of 10 requests per account and 100 across the project.
 

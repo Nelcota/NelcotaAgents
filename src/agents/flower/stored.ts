@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { castDesign, isCast } from "../cast/design";
+import type { Look } from "../model";
 import { dye, type Flower, flower, flowerDesign } from "./design";
 
 const palette = {
@@ -30,18 +32,18 @@ const plush = z.strictObject({
   cheeks: dye.optional(),
 });
 
-const saved = z.discriminatedUnion("body", [flowerDesign, classic, plush]);
+const saved = z.discriminatedUnion("body", [castDesign, flowerDesign, classic, plush]);
 export type StoredLook = z.infer<typeof saved>;
 
 // Read older rows without changing the stored appearance until the agent is saved.
-export function asFlower(value: unknown): Flower {
+export function readLook(value: unknown): Look {
   const result = saved.safeParse(value);
   if (!result.success) {
     return flower;
   }
 
   const look = result.data;
-  if (look.body === "flower") {
+  if (look.body === "flower" || isCast(look)) {
     return look;
   }
 

@@ -2,6 +2,7 @@ import colors from "../../design/system-colors.css?url";
 import reports from "../admin/reports/reports.css?url";
 import users from "../admin/users.css?url";
 import agents from "../agents/agents.css?url";
+import cast from "../agents/cast/cast.css?url";
 import studio from "../agents/flower/studio.css?url";
 import assistant from "../assistant/assistant.css?url";
 import dashboard from "./dashboard.css?url";
@@ -13,6 +14,7 @@ import sidebar from "./sidebar.css?url";
 export const panelStyles = [
   agents,
   studio,
+  cast,
   colors,
   sidebar,
   dashboard,

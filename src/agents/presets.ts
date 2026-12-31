@@ -1,13 +1,15 @@
-import { flower, petals } from "./flower/design";
+import { petals } from "./flower/design";
 
 export const presets = [
   {
     name: "Nilo",
     appearance: {
-      ...flower,
+      body: "bento",
       fur: petals[3][1],
+      accent: "#2b4a6b",
       hat: "beret",
-      eyewear: "round",
+      detail: "glasses",
+      tool: "calendar",
     },
     role: "Planejamento",
     description: "Transforma objetivos em um plano prático para o dia.",
@@ -18,10 +20,12 @@ export const presets = [
   {
     name: "Vega",
     appearance: {
-      ...flower,
+      body: "nino",
       fur: petals[1][1],
+      accent: "#b83e55",
       hat: "beanie",
-      extra: "star",
+      detail: "star",
+      tool: "book",
     },
     role: "Aprendizado",
     description: "Ensina um conceito por vez com exemplos e exercícios.",
@@ -31,7 +35,14 @@ export const presets = [
   },
   {
     name: "VSL",
-    appearance: { ...flower, fur: "#c360e6", hat: "cap" },
+    appearance: {
+      body: "caco",
+      fur: "#c360e6",
+      accent: "#5a4080",
+      hat: "cap",
+      detail: "none",
+      tool: "clapper",
+    },
     role: "Roteiro do vídeo",
     description: "Transforma a proposta do seu produto em um roteiro de vendas.",
     instructions:
@@ -41,10 +52,12 @@ export const presets = [
   {
     name: "Lume",
     appearance: {
-      ...flower,
+      body: "tico",
       fur: petals[5][1],
-      hat: "none",
-      audio: "headphones",
+      accent: "#2b4a6b",
+      hat: "headphones",
+      detail: "none",
+      tool: "pencil",
     },
     role: "Conteúdo",
     description: "Cria ideias para posts, títulos e roteiros curtos.",

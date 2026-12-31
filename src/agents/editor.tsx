@@ -16,9 +16,9 @@ import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { Textarea } from "@/components/ui/textarea";
 
 import { ArrowRight, ChevronLeft, X } from "../glyphs";
-import { randomFlower } from "./flower/design";
-import { FlowerOptions } from "./flower/options";
-import { DownloadFlower, Mascot } from "./flower/toy";
+import { castFrom, isCast, randomCast } from "./cast/design";
+import { CastOptions } from "./cast/options";
+import { DownloadMascot, Mascot } from "./flower/toy";
 import { type Definition, definition, type Look, rhythmNames, rhythms } from "./model";
 import { useAgentAction } from "./use-action";
 
@@ -110,7 +110,7 @@ function Studio({ initial, look, change, settings }: StageProps) {
         <div className="toy-tools">
           {!settings && (
             <>
-              <Button type="button" onClick={() => change(randomFlower())}>
+              <Button type="button" onClick={() => change(randomCast())}>
                 Sortear
               </Button>
               <Button type="button" onClick={() => change(initial.appearance)}>
@@ -118,11 +118,17 @@ function Studio({ initial, look, change, settings }: StageProps) {
               </Button>
             </>
           )}
-          <DownloadFlower look={look} />
+          <DownloadMascot look={look} />
         </div>
       </div>
       <div hidden={settings}>
-        <FlowerOptions look={look} change={change} />
+        {!isCast(look) && (
+          <p className="toy-notice">
+            Esta flor é de uma versão anterior. Ao mudar qualquer opção, ela vira a nova Flora, sem
+            os acessórios que deixaram de existir. Use Restaurar para voltar.
+          </p>
+        )}
+        <CastOptions look={isCast(look) ? look : castFrom(look)} change={change} />
       </div>
       <div hidden={!settings}>
         <Fields initial={initial} />
@@ -158,7 +164,7 @@ function Controls({
     </footer>
   ) : (
     <footer className="agent-head">
-      <p>Baixe sua flor em PNG com fundo transparente ou continue para configurar o agente.</p>
+      <p>Baixe seu mascote em PNG com fundo transparente ou continue para configurar o agente.</p>
       <Button size="agent" variant="primary" type="button" onClick={() => switchStage(true)}>
         Configurar agente <ArrowRight />
       </Button>
@@ -234,8 +240,8 @@ export function Editor({ initial, id, children }: Props) {
       <DialogContent className="panel-dialog ag-dialog">
         <div className="agent-head">
           <div>
-            <DialogTitle>{id === undefined ? "Criar flor" : "Editar agente"}</DialogTitle>
-            <DialogDescription>Escolha as cores e os acessórios da sua flor.</DialogDescription>
+            <DialogTitle>{id === undefined ? "Criar mascote" : "Editar agente"}</DialogTitle>
+            <DialogDescription>Escolha o mascote, as cores e o que ele carrega.</DialogDescription>
           </div>
           <DialogClose className="icon-action" aria-label="Fechar">
             <X />

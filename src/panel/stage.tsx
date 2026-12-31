@@ -9,6 +9,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { InputGroup, InputGroupTextarea } from "@/components/ui/input-group";
 
+import type { Mood } from "../agents/cast/mood";
 import type { Look } from "../agents/model";
 import { AgentPortrait } from "../agents/portrait";
 import { ArrowUp, Plus } from "../glyphs";
@@ -16,23 +17,25 @@ import { ArrowUp, Plus } from "../glyphs";
 export function Introduction({
   look,
   video = false,
+  mood = "idle",
   title,
   subtitle,
   children,
 }: {
   look: Look;
   video?: boolean;
+  mood?: Mood;
   title: string;
   subtitle: string;
-  children: ReactNode;
+  children?: ReactNode;
 }) {
   return (
     <div className="stage-intro">
-      <AgentPortrait look={look} large video={video} />
+      <AgentPortrait look={look} large video={video} mood={mood} />
       <h2>
         {title} <span>{subtitle}</span>
       </h2>
-      <p>{children}</p>
+      {children !== undefined && <p>{children}</p>}
     </div>
   );
 }

@@ -15,6 +15,7 @@ import { ChatBubble, ChevronRight, Clock, Search, Settings, X } from "../glyphs"
 import { formatDate } from "../panel/model";
 import { Composer, Introduction } from "../panel/stage";
 import { manageAgent } from "./actions";
+import { followRun, lines, type Mood, moodOf, type Started } from "./cast/mood";
 import { Editor } from "./editor";
 import { type Profile, type Result, rhythmNames } from "./model";
 import { useAgentAction } from "./use-action";
@@ -71,6 +72,23 @@ function useResults(id: string, version: number) {
   return { results, error, next, available };
 }
 
+function ResultItem({ item, open }: { item: Result; open: boolean }) {
+  return (
+    <Collapsible className="ag-result" defaultOpen={open}>
+      <CollapsibleTrigger type="button">
+        <ChevronRight />
+        {formatDate(item.started, true)} · {item.scheduled ? "Agendada" : "Manual"}{" "}
+        {item.status === "failed" && "· Falhou"}
+        {item.status === "running" && "· Em andamento"}
+      </CollapsibleTrigger>
+      <CollapsibleContent>
+        <p>{item.prompt}</p>
+        <div>{item.output}</div>
+      </CollapsibleContent>
+    </Collapsible>
+  );
+}
+
 function Timeline({ results, error }: { results: Result[] | undefined; error: string }) {
   return (
     <section className="agent-section">
@@ -85,18 +103,7 @@ function Timeline({ results, error }: { results: Result[] | undefined; error: st
         <p className="agent-empty">Os resultados vão aparecer aqui após a primeira execução.</p>
       )}
       {results?.map((item, index) => (
-        <Collapsible className="ag-result" key={item.id} defaultOpen={index === 0}>
-          <CollapsibleTrigger type="button">
-            <ChevronRight />
-            {formatDate(item.started, true)} · {item.scheduled ? "Agendada" : "Manual"}{" "}
-            {item.status === "failed" && "· Falhou"}
-            {item.status === "running" && "· Em andamento"}
-          </CollapsibleTrigger>
-          <CollapsibleContent>
-            <p>{item.prompt}</p>
-            <div>{item.output}</div>
-          </CollapsibleContent>
-        </Collapsible>
+        <ResultItem key={item.id} item={item} open={index === 0} />
       ))}
     </section>
   );
@@ -238,19 +245,17 @@ type RunProps = {
   previous: Result | undefined;
   available: number | undefined;
   historyError: string;
-  done: () => void;
+  run: ReturnType<typeof useRun>;
 };
 
-function RunTask({ agent, history, previous, available, historyError, done, children }: RunProps) {
-  const [message, setMessage] = useState("");
-  const { send, pending, error } = useAgentAction();
-  const busy = pending || previous?.status === "running";
+function RunTask({ agent, history, previous, available, historyError, run, children }: RunProps) {
+  const { message, write, start, pending, busy, error } = run;
   const warning = history ? "" : historyError;
 
   return (
     <Composer
       draft={message}
-      change={setMessage}
+      change={write}
       limit={2400}
       label="Tarefa avulsa"
       action={busy ? "Executando…" : "Executar agora"}
@@ -270,13 +275,87 @@ function RunTask({ agent, history, previous, available, historyError, done, chil
       }
       suggestions={history ? undefined : taskSuggestions(agent, previous)}
       error={error !== "" ? error : warning}
-      submit={() =>
-        send({ action: "run", id: agent.id, message }, () => {
-          setMessage("");
-          done();
-        })
-      }
+      submit={start}
     />
+  );
+}
+
+function useRun(agent: Profile, results: Result[] | undefined, done: () => void) {
+  const [message, setMessage] = useState("");
+  const [started, setStarted] = useState<Started>();
+  const { send, pending, error } = useAgentAction();
+  const latest = results?.[0];
+  const { outcome, reaction, waiting } = followRun(started, results);
+  const busy = pending || latest?.status === "running";
+
+  // A reaction plays once. Moving on keeps the result without repeating it.
+  function hear() {
+    setStarted((run) => (run === undefined ? undefined : { ...run, heard: true }));
+  }
+
+  function write(text: string) {
+    setMessage(text);
+    if (text !== "") {
+      hear();
+    }
+  }
+
+  function start() {
+    setStarted(undefined);
+    send({ action: "run", id: agent.id, message }, (id) => {
+      setStarted(id === undefined ? undefined : { id, heard: false });
+      setMessage("");
+      done();
+    });
+  }
+
+  return {
+    hear,
+    message,
+    write,
+    start,
+    pending,
+    busy,
+    error,
+    outcome,
+    reaction,
+    waiting: waiting && error === "",
+  };
+}
+
+function Greeting({
+  agent,
+  mood,
+  outcome,
+}: {
+  agent: Profile;
+  mood: Mood;
+  outcome: Result | undefined;
+}) {
+  const [title, subtitle] = lines[mood] ?? [`Olá, sou ${agent.name}.`, "Vamos começar?"];
+  const introduction = (
+    <Introduction
+      look={agent.appearance}
+      video={agent.name === "VSL"}
+      mood={mood}
+      title={title}
+      subtitle={subtitle}
+    >
+      {lines[mood] === undefined
+        ? "Use a tarefa padrão ou escreva um pedido para esta execução."
+        : undefined}
+    </Introduction>
+  );
+
+  if (outcome === undefined) {
+    return introduction;
+  }
+
+  return (
+    <div className="stage-history stage-outcome">
+      {introduction}
+      <ResultItem key={outcome.id} item={outcome} open />
+    </div>
   );
 }
 
@@ -285,35 +364,45 @@ export function AgentDetail({ agent }: { agent: Profile }) {
   const [history, setHistory] = useState(false);
   const refresh = () => setVersion((current) => current + 1);
   const { results, error: historyError, next, available } = useResults(agent.id, version);
+  const run = useRun(agent, results, () => {
+    setHistory(false);
+    refresh();
+  });
+  const mood = moodOf({
+    busy: run.busy || (run.waiting && historyError === ""),
+    draft: run.message,
+    outcome: run.reaction,
+    refused: run.error !== "",
+    available,
+    paused: agent.paused,
+  });
 
   return (
     <div className="stage">
+      <output className="visually-hidden">{run.reaction !== undefined && lines[mood]?.[0]}</output>
       {history ? (
         <div className="stage-history">
           <Timeline results={results} error={historyError} />
         </div>
       ) : (
-        <Introduction
-          look={agent.appearance}
-          video={agent.name === "VSL"}
-          title={`Olá, sou ${agent.name}.`}
-          subtitle="Vamos começar?"
-        >
-          Use a tarefa padrão ou escreva um pedido para esta execução.
-        </Introduction>
+        <Greeting agent={agent} mood={mood} outcome={run.outcome} />
       )}
       <RunTask
         agent={agent}
-        history={history}
+        history={history || run.outcome !== undefined}
         previous={results?.[0]}
         available={available}
         historyError={historyError}
-        done={() => {
-          setHistory(true);
-          refresh();
-        }}
+        run={run}
       >
-        <Button type="button" aria-pressed={history} onClick={() => setHistory(!history)}>
+        <Button
+          type="button"
+          aria-pressed={history}
+          onClick={() => {
+            run.hear();
+            setHistory(!history);
+          }}
+        >
           <Clock />
           {history ? "Voltar" : "Histórico"}
         </Button>

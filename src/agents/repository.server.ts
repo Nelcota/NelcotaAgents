@@ -3,7 +3,7 @@ import { and, desc, eq, sql } from "drizzle-orm";
 import type { Database } from "../database/client.server";
 import { agents, executions } from "../database/schema/agents";
 import { user } from "../database/schema/auth";
-import { asFlower } from "./flower/stored";
+import { readLook } from "./flower/stored";
 import {
   type Command,
   type Definition,
@@ -49,7 +49,7 @@ export async function listAgents(db: Database, owner: string): Promise<Profile[]
   return rows.map(({ id, name, appearance, instructions, task, rhythm, time, paused, nextAt }) => ({
     id,
     name,
-    appearance: asFlower(appearance),
+    appearance: readLook(appearance),
     instructions,
     task,
     rhythm,

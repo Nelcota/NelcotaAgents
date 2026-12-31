@@ -101,6 +101,7 @@ export function Launcher(props: Props) {
       <Introduction
         look={initial.appearance}
         video={preset?.name === "VSL"}
+        mood={draft.trim() === "" ? "idle" : "listening"}
         title={title}
         subtitle={subtitle}
       >
