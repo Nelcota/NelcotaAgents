@@ -11,6 +11,7 @@ import { followRun, moodOf } from "./mood";
 const calm = {
   busy: false,
   draft: "",
+  speaking: false,
   outcome: undefined,
   refused: false,
   available: 5,
@@ -32,6 +33,7 @@ function createResult(fields: Partial<Result>): Result {
 test.each([
   ["idle", {}],
   ["listening", { draft: "Plan my day" }],
+  ["listening", { speaking: true, outcome: "done" }],
   ["idle", { draft: "   " }],
   ["working", { busy: true, draft: "Plan my day" }],
   ["done", { outcome: "done" }],

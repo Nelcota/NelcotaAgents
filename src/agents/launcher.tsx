@@ -109,6 +109,7 @@ function draftAgent(task: string, preset?: Preset): Definition {
 export function Launcher(props: Props) {
   const { preset } = props;
   const [draft, setDraft] = useState("");
+  const [speaking, setSpeaking] = useState(false);
   const { title, subtitle, description } = greeting(props);
   const initial = draftAgent(draft, preset);
 
@@ -117,7 +118,7 @@ export function Launcher(props: Props) {
       <Introduction
         look={initial.appearance}
         video={preset?.name === "VSL"}
-        mood={draft.trim() === "" ? "idle" : "listening"}
+        mood={draft.trim() === "" && !speaking ? "idle" : "listening"}
         title={title}
         subtitle={subtitle}
       >
@@ -127,6 +128,7 @@ export function Launcher(props: Props) {
         draft={draft}
         change={setDraft}
         limit={2400}
+        speaking={setSpeaking}
         label="Tarefa do novo agente"
         action="Configurar agente"
         suggestions={starterCards(preset)}

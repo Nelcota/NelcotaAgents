@@ -252,7 +252,7 @@ type RunProps = {
 };
 
 function RunTask({ agent, history, previous, available, historyError, run, children }: RunProps) {
-  const { message, write, start, pending, busy, error } = run;
+  const { message, write, speak, start, pending, busy, error } = run;
   const warning = history ? "" : historyError;
 
   return (
@@ -260,6 +260,7 @@ function RunTask({ agent, history, previous, available, historyError, run, child
       draft={message}
       change={write}
       limit={2400}
+      speaking={speak}
       label="Tarefa avulsa"
       action={busy ? "Executando…" : "Executar agora"}
       locked={pending}
@@ -285,6 +286,7 @@ function RunTask({ agent, history, previous, available, historyError, run, child
 
 function useRun(agent: Profile, results: Result[] | undefined, done: () => void) {
   const [message, setMessage] = useState("");
+  const [speaking, setSpeaking] = useState(false);
   const [started, setStarted] = useState<Started>();
   const { send, pending, error } = useAgentAction();
   const latest = results?.[0];
@@ -303,6 +305,11 @@ function useRun(agent: Profile, results: Result[] | undefined, done: () => void)
     }
   }
 
+  function speak(on: boolean) {
+    setSpeaking(on);
+    hear();
+  }
+
   function start() {
     setStarted(undefined);
     send({ action: "run", id: agent.id, message }, (id) => {
@@ -315,6 +322,8 @@ function useRun(agent: Profile, results: Result[] | undefined, done: () => void)
   return {
     hear,
     message,
+    speaking,
+    speak,
     write,
     start,
     pending,
@@ -385,6 +394,7 @@ export function AgentDetail({ agent }: { agent: Profile }) {
   const mood = moodOf({
     busy: run.busy || (run.waiting && historyError === ""),
     draft: run.message,
+    speaking: run.speaking,
     outcome: run.reaction,
     refused: run.error !== "",
     available,
