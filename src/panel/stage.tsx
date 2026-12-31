@@ -16,7 +16,7 @@ import { ArrowUp, Plus } from "../icons/navigation";
 import { Microphone } from "../icons/work";
 import { join } from "../voice/model";
 import { Recorder } from "../voice/recorder";
-import { useVoice } from "../voice/use-voice";
+import { useVoice, type Voice } from "../voice/use-voice";
 
 export function Introduction({
   look,
@@ -204,8 +204,15 @@ function Writer(props: FieldProps) {
   );
 }
 
+const announcements = {
+  off: "",
+  opening: "Abrindo o microfone.",
+  listening: "Gravando a sua fala.",
+  finishing: "Finalizando a transcrição.",
+} satisfies Record<Voice["phase"], string>;
+
 export function Composer(props: ComposerProps) {
-  const { draft, change, limit, locked = false, error, speaking } = props;
+  const { draft, change, limit, locked = false, error, speaking, submit } = props;
   const field = useRef<HTMLTextAreaElement>(null);
 
   function insert(text: string) {
@@ -216,8 +223,28 @@ export function Composer(props: ComposerProps) {
     });
   }
 
-  const voice = useVoice({ write: (text) => insert(join(draft, text)), active: speaking });
+  function write(spoken: string) {
+    const text = join(draft, spoken);
+    insert(text);
+
+    return text.length > limit
+      ? `O texto passou de ${limit} caracteres, e o final da sua fala ficou de fora.`
+      : "";
+  }
+
+  const voice = useVoice({ write, active: speaking });
   const recording = voice.phase !== "off";
+
+  function cancel() {
+    voice.cancel();
+    requestAnimationFrame(() => field.current?.focus());
+  }
+
+  // A notice about the microphone gives way to what the person does next.
+  function moveOn(action: () => void) {
+    voice.dismiss();
+    action();
+  }
 
   return (
     <div className="stage-dock">
@@ -227,20 +254,26 @@ export function Composer(props: ComposerProps) {
         error={voice.error !== "" ? voice.error : (error ?? "")}
         insert={insert}
       />
-      <output className="visually-hidden">{recording && "Gravando a sua fala."}</output>
+      <output className="visually-hidden">{announcements[voice.phase]}</output>
       <InputGroup
         className="chat-input"
         onKeyDown={(event) => {
           if (recording && event.key === "Escape") {
-            voice.cancel();
-            requestAnimationFrame(() => field.current?.focus());
+            cancel();
           }
         }}
       >
         {recording ? (
-          <Recorder voice={voice} draft={draft} />
+          <Recorder voice={{ ...voice, cancel }} draft={draft} />
         ) : (
-          <Writer {...props} field={field} insert={insert} speak={voice.start} />
+          <Writer
+            {...props}
+            change={(text) => moveOn(() => change(text))}
+            submit={() => moveOn(() => submit?.())}
+            field={field}
+            insert={insert}
+            speak={voice.start}
+          />
         )}
       </InputGroup>
     </div>

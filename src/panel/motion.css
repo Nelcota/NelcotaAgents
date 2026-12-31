@@ -63,7 +63,8 @@
   :is(.ag-dialog, .session-details, .settings-dialog)[data-state="open"] {
     animation: dialog-in 200ms var(--ease-out);
   }
-  :is(.ag-dialog, .session-details, .settings-dialog)[data-state="closed"] {
+  /* Confirmations leave at once. While one fades, Enter would still press the button in focus. */
+  :is(.ag-dialog, .settings-dialog)[data-state="closed"] {
     animation: dialog-out 140ms var(--ease-out);
   }
   .panel-dialog.veil[data-state="open"]:not(:has(+ .finder)) {
