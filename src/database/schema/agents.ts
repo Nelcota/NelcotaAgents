@@ -1,17 +1,19 @@
+import { sql } from "drizzle-orm";
 import {
   boolean,
+  check,
   index,
   integer,
   jsonb,
   pgTable,
   primaryKey,
+  smallint,
   text,
   timestamp,
   uuid,
 } from "drizzle-orm/pg-core";
 
 import type { StoredLook } from "../../agents/flower/stored";
-import type { Definition } from "../../agents/model";
 import { user } from "./auth";
 
 export const agents = pgTable(
@@ -25,13 +27,19 @@ export const agents = pgTable(
     appearance: jsonb().$type<StoredLook>().notNull(),
     instructions: text().notNull(),
     task: text().notNull(),
-    rhythm: text().$type<Definition["rhythm"]>().notNull(),
+    // Replaced by days. It stays until no running version reads it.
+    rhythm: text().notNull().default("manual"),
+    days: smallint().array().notNull().default([]),
     time: text().notNull(),
     paused: boolean().notNull().default(false),
     nextAt: timestamp("next_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
-  (row) => [index("agent_owner_idx").on(row.ownerId), index("agent_due_idx").on(row.nextAt)],
+  (row) => [
+    index("agent_owner_idx").on(row.ownerId),
+    index("agent_due_idx").on(row.nextAt),
+    check("agent_days_check", sql`${row.days} <@ array[1,2,3,4,5,6,7]::smallint[]`),
+  ],
 );
 
 export const executions = pgTable(

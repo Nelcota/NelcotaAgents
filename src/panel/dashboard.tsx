@@ -13,7 +13,7 @@ import { SessionDetails } from "./session-details";
 type Props = { account: PanelData };
 
 function Metrics({ account: { agents, sessions, userCount } }: Props) {
-  const scheduled = agents.filter((agent) => agent.rhythm !== "manual" && !agent.paused);
+  const scheduled = agents.filter((agent) => agent.days.length > 0 && !agent.paused);
   const metrics = [
     { label: "Meus agentes", value: agents.length, target: "agentes" },
     { label: "Rotinas ativas", value: scheduled.length, target: "agentes" },
@@ -21,7 +21,7 @@ function Metrics({ account: { agents, sessions, userCount } }: Props) {
     userCount === null
       ? {
           label: "Sob demanda",
-          value: agents.filter((agent) => agent.rhythm === "manual").length,
+          value: agents.filter((agent) => agent.days.length === 0).length,
           target: "agentes" as const,
         }
       : { label: "Usuários", value: userCount, target: "usuarios" as const },

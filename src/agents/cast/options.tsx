@@ -63,26 +63,25 @@ function Pieces<T extends keyof typeof names>({ title, pieces, value, choose }: 
 
 type Props = { look: CastLook; change: (value: CastLook) => void };
 
+function AccentDye({ look, change }: Props) {
+  return (
+    <Dye
+      title="Cor dos acessórios"
+      colors={accents}
+      value={look.accent}
+      choose={(accent) => change({ ...look, accent })}
+    />
+  );
+}
+
 export function CastOptions({ look, change }: Props) {
   return (
     <Tabs defaultValue="body" className="toy-options flower-options">
-      <Dye
-        title="Cor da pelúcia"
-        colors={petals}
-        value={look.fur}
-        choose={(fur) => change({ ...look, fur })}
-      />
-      <Dye
-        title="Cor dos acessórios"
-        colors={accents}
-        value={look.accent}
-        choose={(accent) => change({ ...look, accent })}
-      />
       <TabsList className="flower-tabs" aria-label="Partes do mascote">
         <TabsTrigger value="body">Mascote</TabsTrigger>
-        <TabsTrigger value="tool">Função</TabsTrigger>
         <TabsTrigger value="hat">Cabeça</TabsTrigger>
         <TabsTrigger value="detail">Detalhe</TabsTrigger>
+        <TabsTrigger value="tool">Na mão</TabsTrigger>
       </TabsList>
       <TabsContent value="body">
         <Pieces
@@ -91,14 +90,21 @@ export function CastOptions({ look, change }: Props) {
           value={look.body}
           choose={(body) => change({ ...look, body })}
         />
+        <Dye
+          title="Cor da pelúcia"
+          colors={petals}
+          value={look.fur}
+          choose={(fur) => change({ ...look, fur })}
+        />
       </TabsContent>
       <TabsContent value="tool">
         <Pieces
-          title="Função"
+          title="Na mão"
           pieces={tools}
           value={look.tool}
           choose={(tool) => change({ ...look, tool })}
         />
+        <AccentDye look={look} change={change} />
       </TabsContent>
       <TabsContent value="hat">
         <Pieces
@@ -107,6 +113,7 @@ export function CastOptions({ look, change }: Props) {
           value={look.hat}
           choose={(hat) => change({ ...look, hat })}
         />
+        <AccentDye look={look} change={change} />
       </TabsContent>
       <TabsContent value="detail">
         <Pieces
@@ -115,6 +122,7 @@ export function CastOptions({ look, change }: Props) {
           value={look.detail}
           choose={(detail) => change({ ...look, detail })}
         />
+        <AccentDye look={look} change={change} />
       </TabsContent>
     </Tabs>
   );

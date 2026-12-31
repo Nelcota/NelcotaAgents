@@ -10,16 +10,16 @@ import { createTestDatabase } from "../database/test-database";
 import { flower } from "./flower/design";
 import { remaining } from "./quota.server";
 import { changeSchedule, history, listAgents, removeAgent, saveAgent } from "./repository.server";
-import { execute, runDue } from "./runner.server";
+import { execute, rehearse, runDue } from "./runner.server";
 
 const values = {
   name: "Lua",
   instructions: "Seja gentil",
   task: "Dê uma ideia",
   appearance: flower,
-  rhythm: "monday",
+  days: [1],
   time: "10:30",
-} as const;
+};
 const config = {
   key: "local-test",
   personal: 2,
@@ -176,6 +176,96 @@ test("legacy appearances display as flowers without writing to the agent or chan
     const [updated] = await listAgents(db, "first");
     expect(updated?.appearance).toEqual(custom);
     expect(updated?.nextAt).toBe(before.nextAt);
+  } finally {
+    await close();
+  }
+});
+
+test("a routine runs only on the chosen days and stops when none is left", async () => {
+  const { database: db, close } = await fixture();
+  try {
+    const { id } = await create(db, "first");
+    const save = (days: number[]) =>
+      saveAgent(db, "first", { action: "save", id, values: { ...values, days } });
+
+    await save([6, 7]);
+    const [weekend] = await listAgents(db, "first");
+    expect([0, 6]).toContain(new Date(String(weekend?.nextAt)).getUTCDay());
+
+    await changeSchedule(db, "first", id, true);
+    await save([]);
+    expect((await listAgents(db, "first"))[0]).toMatchObject({
+      days: [],
+      nextAt: null,
+      paused: false,
+    });
+    expect((await changeSchedule(db, "first", id, true)).ok).toBe(false);
+    await expect(
+      Promise.resolve(
+        db
+          .update(agents)
+          .set({ days: [8] })
+          .where(eq(agents.id, id)),
+      ),
+    ).rejects.toThrow();
+  } finally {
+    await close();
+  }
+});
+
+test("the list tells when the most recent run failed or never finished", async () => {
+  const { database: db, close } = await fixture();
+  try {
+    const { id } = await create(db, "first");
+    const other = await create(db, "first");
+    const run = { agentId: id, prompt: "Plan", scheduled: true };
+    const failed = async () =>
+      (await listAgents(db, "first")).filter((agent) => agent.failed).map((agent) => agent.id);
+
+    expect(await failed()).toEqual([]);
+    await db.insert(executions).values({ ...run, status: "failed", started: new Date(1000) });
+    expect(await failed()).toEqual([id]);
+    await db.insert(executions).values({ ...run, status: "done", started: new Date(2000) });
+    expect(await failed()).toEqual([]);
+    await db.insert(executions).values({ ...run, status: "running", started: new Date(3000) });
+    expect(await failed()).toEqual([id]);
+    await db.insert(executions).values({ ...run, status: "running" });
+    expect(await failed()).toEqual([]);
+    expect(other.id).not.toBe(id);
+  } finally {
+    await close();
+  }
+});
+
+test("a rehearsal answers an unsaved draft, spends the quota and leaves no history", async () => {
+  const { database: db, close } = await fixture();
+  try {
+    const draft = { name: "Lua", instructions: "Seja breve", task: "Dê uma ideia" };
+    const asked: unknown[] = [];
+    const listening = {
+      ...config,
+      respond: (prompt: { question: string }, _key: string, _send: unknown, persona?: string) => {
+        asked.push(prompt.question, persona);
+
+        return config.respond();
+      },
+    };
+
+    expect(await rehearse(db, "first", draft, listening)).toEqual({
+      ok: true,
+      answer: "Ideia",
+      available: 1,
+    });
+    expect(asked[0]).toBe(draft.task);
+    expect(asked[1]).toContain(draft.instructions);
+    expect(await db.$count(agents)).toBe(0);
+    expect(await db.$count(executions)).toBe(0);
+
+    await rehearse(db, "first", draft, config);
+    expect(await rehearse(db, "first", draft, config)).toMatchObject({ ok: false, available: 0 });
+    await db.update(user).set({ banned: true }).where(eq(user.id, "second"));
+    expect((await rehearse(db, "second", draft, config)).ok).toBe(false);
+    expect(await remaining(db, "second", config)).toBe(1);
   } finally {
     await close();
   }

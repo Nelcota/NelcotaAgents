@@ -1,4 +1,4 @@
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -8,8 +8,7 @@ import { ChatBubble } from "../icons/navigation";
 import { ReviewText, Spark } from "../icons/work";
 import { panelTarget } from "../panel/model";
 import { Composer, Introduction } from "../panel/stage";
-import { Editor } from "./editor";
-import type { Definition } from "./model";
+import { MAX_TASK } from "./model";
 import { type Preset, presets } from "./presets";
 
 type Props = { preset: Preset; firstName?: never } | { firstName: string; preset?: never };
@@ -95,28 +94,25 @@ function greeting({ firstName, preset }: Props) {
   };
 }
 
-function draftAgent(task: string, preset?: Preset): Definition {
-  return {
-    name: preset?.name ?? "",
-    appearance: preset?.appearance ?? presets[2].appearance,
-    instructions: preset?.instructions ?? "",
-    task: task.trim() !== "" ? task.trim() : (preset?.task ?? ""),
-    rhythm: "manual",
-    time: "09:00",
-  };
-}
-
 export function Launcher(props: Props) {
   const { preset } = props;
   const [draft, setDraft] = useState("");
   const [speaking, setSpeaking] = useState(false);
   const { title, subtitle, description } = greeting(props);
-  const initial = draftAgent(draft, preset);
+  const navigate = useNavigate();
+
+  function configure() {
+    navigate({
+      to: "/painel",
+      search: { aba: "agentes", criar: preset?.name ?? "zero" },
+      state: { openedEditor: true, draftTask: draft.trim() },
+    }).catch(() => window.location.assign("/painel?aba=agentes"));
+  }
 
   return (
     <div className="stage">
       <Introduction
-        look={initial.appearance}
+        look={preset?.appearance ?? presets[2].appearance}
         video={preset?.name === "VSL"}
         mood={draft.trim() === "" && !speaking ? "idle" : "listening"}
         title={title}
@@ -127,7 +123,7 @@ export function Launcher(props: Props) {
       <Composer
         draft={draft}
         change={setDraft}
-        limit={2400}
+        limit={MAX_TASK}
         speaking={setSpeaking}
         label="Tarefa do novo agente"
         action="Configurar agente"
@@ -143,7 +139,7 @@ export function Launcher(props: Props) {
             )}
           </>
         }
-        wrap={(button) => <Editor initial={initial}>{button}</Editor>}
+        submit={configure}
       />
     </div>
   );

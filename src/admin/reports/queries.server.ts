@@ -69,7 +69,7 @@ async function snapshotNow(db: Database) {
     ) logged cross join (
       select count(*)::int agents,count(distinct owner_id)::int owners,
       (count(*) filter(where paused))::int paused,
-      (count(*) filter(where rhythm<>'manual' and not paused and not banned))::int scheduled,
+      (count(*) filter(where cardinality(days)>0 and not paused and not banned))::int scheduled,
       (count(*) filter(where not paused and not banned and next_at<now()-interval '2 minutes'))::int overdue
       from ${agents} join ${user} on ${user.id}=${agents.ownerId}
     ) routines cross join (

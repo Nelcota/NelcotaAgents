@@ -84,7 +84,6 @@
   }
 
   .stage-suggestions button,
-  .agent-card,
   .list-filters a {
     transition:
       scale 160ms var(--ease-out),
@@ -92,18 +91,8 @@
       color 150ms ease;
   }
   .stage-suggestions button:enabled:active,
-  .agent-card:active,
   .list-filters a:active {
     scale: 0.985;
-  }
-}
-/* The mascot is the one thing on a card that greets the pointer. */
-@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  .agent-card .agent-portrait {
-    transition: translate 220ms var(--ease-out);
-  }
-  .agent-card:hover .agent-portrait {
-    translate: 0 -4px;
   }
 }
 

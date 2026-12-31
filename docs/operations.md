@@ -61,13 +61,15 @@ The **Uso hoje** directory filter ranks accounts that consumed agent quota today
 
 ## Scheduling
 
-Open **Meus agentes** at `/painel?aba=agentes`. New agents default to manual execution. Recurring tasks follow the `America/Sao_Paulo` time zone.
+Open **Meus agentes** at `/painel?aba=agentes`. New agents default to manual execution. A routine runs on any set of weekdays, stored in `days` as ISO numbers from Monday (1) to Sunday (7), and follows the `America/Sao_Paulo` time zone. The old `rhythm` column is no longer read. Remove it in a later migration, once no running version depends on it.
+
+Restart the web server and the worker together after migrating. An older worker ignores `days` and would stop a routine created by the new version after its first run.
 
 Both `bun run dev` and `bun run preview` include the scheduler. The [worker](../src/agents/worker.ts) checks for due jobs 15 seconds after each batch completes. After downtime, it runs each overdue routine once and schedules the next future slot. Paused routines skip missed slots. A run that the worker has already claimed can finish after a pause.
 
 ### Quotas and retention
 
-`AGENT_DAILY_LIMIT` (default 10 per account) and `AGENT_PROJECT_LIMIT` (default 100 across accounts) count manual and scheduled agent requests together. They reset at midnight in Brasília. Zero disables execution. Attempts count even if the provider fails. The limits count requests. Provider charges still depend on usage. The separate administrator chat has its own rate limit.
+`AGENT_DAILY_LIMIT` (default 10 per account) and `AGENT_PROJECT_LIMIT` (default 100 across accounts) count manual and scheduled agent requests together. They reset at midnight in Brasília. Zero disables execution. **Testar agora** in the editor also uses one request and stores neither the draft nor the answer. Attempts count even if the provider fails. The limits count requests. Provider charges still depend on usage. The separate administrator chat has its own rate limit.
 
 The provider receives the agent name, instructions, date and current task. Agents produce text only. PostgreSQL stores the agent definition and run history until deletion. The interface shows the last 20 results. Deleting an agent keeps its daily usage counts.
 
@@ -111,7 +113,7 @@ The esbuild override pins the transitive version used by Drizzle Kit's legacy lo
 
 - `src/routes/` connects TanStack Start to the access screen, protected dashboard and auth API.
 - `src/admin/` contains the directory, administrative actions, confirmation dialogs and project reports.
-- `src/agents/` contains the mascot editor, private routines, quotas and worker. In `cast/`, `layout.ts` places every piece in one frame, `paint.ts` draws it for still portraits and PNG files, and `cast.css` holds all motion, chosen by `data-mood`. While an agent works, `scenes/` plays the story of its tool, or a thinking one when it has none. `flower/` still draws the flowers saved before the cast. They keep their look until the person changes it in the editor.
+- `src/agents/` contains private agents, routines, quotas and the worker. `home/` holds the list and the first visit, and `editor/` the page that creates and edits, where `drum.ts` moves the time wheel. In `cast/`, `layout.ts` places every piece in one frame, `paint.ts` draws it for still portraits and PNG files, and `cast.css` holds all motion, chosen by `data-mood`. While an agent works, `scenes/` plays the story of its tool, or a thinking one when it has none. `flower/` still draws the flowers saved before the cast. They keep their look until the person changes it in the editor.
 - `src/assistant/` contains the chat UI, input validation, authorization and server-side DeepSeek client.
 - `src/panel/` contains the dashboard navigation, account views and update handlers. `src/auth/server/panel.server.ts` selects the session details the browser can display. `motion.css` holds the movement of the sidebar, sections, menus and dialogs. The search opens from the keyboard and stays instant.
 - `src/auth/access.tsx` keeps the brand and artwork outside the transitioning panel. `credentials.ts` defines the validation rules shared by the browser and server.

@@ -1,0 +1,127 @@
+.clock-face {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 4px 0 8px -6px;
+  padding: 0 6px;
+  border-radius: var(--radius-item);
+  font: 280 clamp(4rem, 9cqw, 5.5rem) / 1.1 var(--font);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.06em;
+  cursor: pointer;
+}
+.clock-face .glyph {
+  width: 20px;
+  height: 20px;
+  color: var(--soft);
+}
+.time-picker {
+  margin-block: 8px 14px;
+}
+.time-drum {
+  --row: 52px;
+  position: relative;
+  display: grid;
+  grid-template-columns: 104px 20px 104px;
+  align-items: center;
+  justify-content: center;
+  height: calc(var(--row) * 5);
+  overflow: hidden;
+  background: var(--card);
+  border-radius: var(--radius-item);
+}
+.time-drum::before {
+  content: "";
+  position: absolute;
+  inset: calc(var(--row) * 2) 12px auto;
+  height: var(--row);
+  background: var(--raised-strong);
+  border-radius: var(--radius-field);
+}
+.time-drum:has(.time-wheel:focus-visible)::before {
+  outline: 2px solid var(--text);
+  outline-offset: -2px;
+}
+.time-drum b {
+  position: relative;
+  margin-top: -6px;
+  text-align: center;
+  font-size: 2.25rem;
+  font-weight: 350;
+  line-height: 1;
+}
+.time-wheel {
+  position: relative;
+  height: 100%;
+  overflow-y: scroll;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  perspective: 420px;
+  touch-action: pan-y;
+  user-select: none;
+  cursor: grab;
+}
+.time-wheel:active {
+  cursor: grabbing;
+}
+/* The band above shows the focus for the pair, and the underline tells which wheel has it. */
+.time-wheel:focus-visible {
+  outline: none;
+}
+.time-wheel:focus-visible [data-near="0"] {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 5px;
+}
+.time-wheel::before,
+.time-wheel::after {
+  content: "";
+  display: block;
+  height: calc(var(--row) * 2);
+}
+.time-wheel span {
+  display: grid;
+  place-items: center;
+  height: var(--row);
+  color: var(--field-line);
+  font-size: 2.375rem;
+  font-weight: 350;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.04em;
+}
+.time-wheel [data-near="1"] {
+  color: var(--soft);
+}
+.time-wheel [data-near="0"] {
+  color: var(--text);
+}
+.time-typed {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.time-typed input {
+  width: 150px;
+  height: 64px;
+  padding: 0 14px;
+  color: var(--text);
+  background: var(--card);
+  border: 1px solid var(--field-line);
+  border-radius: var(--radius-field);
+  font: 350 2.375rem var(--font);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.04em;
+}
+.time-typed input:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+.time-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 8px;
+}
+.time-actions .ag-btn {
+  background: var(--raised-strong);
+}

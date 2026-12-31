@@ -58,6 +58,24 @@ function DropdownMenuItem({
   );
 }
 
+function DropdownMenuRadioGroup({
+  ...props
+}: React.ComponentProps<typeof DropdownMenuPrimitive.RadioGroup>) {
+  return <DropdownMenuPrimitive.RadioGroup data-slot="dropdown-menu-radio-group" {...props} />;
+}
+
+function DropdownMenuRadioItem({
+  ...props
+}: React.ComponentProps<typeof DropdownMenuPrimitive.RadioItem>) {
+  return <DropdownMenuPrimitive.RadioItem data-slot="dropdown-menu-radio-item" {...props} />;
+}
+
+function DropdownMenuItemIndicator({
+  ...props
+}: React.ComponentProps<typeof DropdownMenuPrimitive.ItemIndicator>) {
+  return <DropdownMenuPrimitive.ItemIndicator data-slot="dropdown-menu-indicator" {...props} />;
+}
+
 function DropdownMenuLabel({
   className,
   inset,
@@ -81,5 +99,8 @@ export {
   DropdownMenuContent,
   DropdownMenuGroup,
   DropdownMenuItem,
+  DropdownMenuItemIndicator,
   DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
 };

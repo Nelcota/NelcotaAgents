@@ -2,6 +2,7 @@ import Bowser from "bowser";
 
 import { readAdminPanel } from "../../admin/directory.server";
 import type { AdminQuery } from "../../admin/model";
+import { remaining } from "../../agents/quota.server";
 import { listAgents } from "../../agents/repository.server";
 import type { Database } from "../../database/client.server";
 import type { createAuth } from "./auth.server";
@@ -29,10 +30,11 @@ export async function readPanel(
   }
 
   // Session tokens, IPs and raw user agents stay on the server.
-  const [sessions, adminPanel, profiles] = await Promise.all([
+  const [sessions, adminPanel, profiles, available] = await Promise.all([
     auth.api.listSessions({ headers }),
     readAdminPanel(database, current.user, query),
     listAgents(database, current.user.id),
+    remaining(database, current.user.id),
   ]);
   const others = sessions
     .filter((row) => row.id !== current.session.id)
@@ -41,6 +43,7 @@ export async function readPanel(
   return {
     ...adminPanel,
     agents: profiles,
+    available,
     name: current.user.name,
     email: current.user.email,
     joined: current.user.createdAt.toISOString(),

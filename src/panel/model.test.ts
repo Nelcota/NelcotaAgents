@@ -63,3 +63,15 @@ test("a model survives the settings dialog and unknown models fall back to the l
   expect(accountSearch(accountSearch(selection, "configuracoes"))).toEqual(selection);
   expect(panelSearch.parse({ aba: "agentes", modelo: "inexistente" }).modelo).toBeUndefined();
 });
+
+test("the editor opens from the address and ignores values it does not know", () => {
+  const agente = crypto.randomUUID();
+  const editing = panelSearch.parse({ aba: "agentes", agente, editar: true });
+
+  expect(accountSearch(accountSearch(editing, "seguranca"))).toEqual(editing);
+  expect(panelSearch.parse({ criar: "zero", rotina: "pausa" })).toMatchObject({
+    criar: "zero",
+    rotina: "pausa",
+  });
+  expect(panelSearch.parse({ criar: "outro", editar: "sim", rotina: "nunca" })).toEqual({});
+});

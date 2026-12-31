@@ -1,4 +1,4 @@
-import { and, desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq, getTableColumns, sql } from "drizzle-orm";
 
 import type { Database } from "../database/client.server";
 import { agents, executions } from "../database/schema/agents";
@@ -23,39 +23,46 @@ export function owned(owner: string, id: string) {
 }
 
 // Resolve local wall time in PostgreSQL, including weekends and month boundaries.
-export function nextTime({ rhythm, time }: Pick<Definition, "rhythm" | "time">, paused = false) {
-  if (paused || rhythm === "manual") {
+export function nextTime({ days, time }: Pick<Definition, "days" | "time">, paused = false) {
+  if (paused || days.length === 0) {
     return null;
   }
-
-  const lastDay = { daily: 7, weekdays: 5, monday: 1 };
 
   return sql`(select min(slot) from (
     select ((now() at time zone 'America/Sao_Paulo')::date + n + ${time}::time)
       at time zone 'America/Sao_Paulo' as slot
-    from generate_series(0,7) as days(n)
+    from generate_series(0,7) as ahead(n)
   ) schedule where slot > now() and extract(isodow from slot at time zone 'America/Sao_Paulo')
-    <= ${lastDay[rhythm]}::int)`;
+    = any(${sql.param(days)}::int[]))`;
 }
+
+// Same reading as the history: a run that never finished counts as a failure.
+const lastRunFailed = sql<boolean>`coalesce((
+  select status = 'failed'
+    or (status = 'running' and started < now() - make_interval(secs => ${RUN_EXPIRY_MS / 1000}))
+  from ${executions} where agent_id = "agent"."id"
+  order by started desc limit 1
+), false)`;
 
 export async function listAgents(db: Database, owner: string): Promise<Profile[]> {
   const rows = await db
-    .select()
+    .select({ ...getTableColumns(agents), failed: lastRunFailed })
     .from(agents)
     .where(eq(agents.ownerId, owner))
     .orderBy(desc(agents.createdAt))
     .limit(MAX_AGENTS);
 
-  return rows.map(({ id, name, appearance, instructions, task, rhythm, time, paused, nextAt }) => ({
-    id,
-    name,
-    appearance: readLook(appearance),
-    instructions,
-    task,
-    rhythm,
-    time,
-    paused,
-    nextAt: nextAt?.toISOString() ?? null,
+  return rows.map((row) => ({
+    id: row.id,
+    name: row.name,
+    appearance: readLook(row.appearance),
+    instructions: row.instructions,
+    task: row.task,
+    days: row.days,
+    time: row.time,
+    paused: row.paused,
+    nextAt: row.nextAt?.toISOString() ?? null,
+    failed: row.failed,
   }));
 }
 
@@ -73,8 +80,9 @@ export async function saveAgent(
         return missing;
       }
 
-      const paused = values.rhythm !== "manual" && existing.paused;
-      const unchanged = existing.rhythm === values.rhythm && existing.time === values.time;
+      const paused = values.days.length > 0 && existing.paused;
+      const unchanged =
+        existing.days.join() === values.days.join() && existing.time === values.time;
       const nextAt = unchanged ? existing.nextAt : nextTime(values, paused);
       await tx
         .update(agents)
@@ -109,7 +117,7 @@ export async function changeSchedule(
 ): Promise<Reply> {
   return db.transaction(async (tx) => {
     const [agent] = await tx.select().from(agents).where(owned(owner, id)).for("update");
-    if (agent === undefined || agent.rhythm === "manual") {
+    if (agent === undefined || agent.days.length === 0) {
       return missing;
     }
 

@@ -13,7 +13,7 @@ export function AgentPortrait({
   look: Look;
   video?: boolean;
   large?: boolean;
-  mood?: Mood;
+  mood?: Mood | undefined;
 }) {
   if (mood !== undefined && isCast(look)) {
     return (
