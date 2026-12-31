@@ -1,4 +1,5 @@
 import { Link } from "@tanstack/react-router";
+import { useEffect, useRef } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -61,15 +62,18 @@ function focusAfter(gone: string, shown: Profile[]) {
   });
 }
 
-export function AgentsHome({ account: { agents, asOf } }: { account: PanelData }) {
-  const filters = useFilters();
-  const several = agents.length > 1;
-  const shown = several ? arrange(agents, filters.term, filters.routine) : agents;
-  const full = agents.length >= MAX_AGENTS;
+function useFollow(filters: Filters, shown: Profile[]) {
+  const latest = useRef(filters);
+  useEffect(() => {
+    latest.current = filters;
+  }, [filters]);
 
   // Pausing or resuming can take the card out of the chosen filter.
-  function follow(agent: Profile) {
-    if (filters.routine === undefined) {
+  return function follow(agent: Profile) {
+    const { term, routine } = latest.current;
+    const moved = term !== filters.term || routine !== filters.routine;
+    // The answer can arrive after the person has already searched for something else.
+    if (routine === undefined || moved) {
       return;
     }
 
@@ -78,7 +82,15 @@ export function AgentsHome({ account: { agents, asOf } }: { account: PanelData }
     }
 
     focusAfter(agent.id, shown);
-  }
+  };
+}
+
+export function AgentsHome({ account: { agents, asOf } }: { account: PanelData }) {
+  const filters = useFilters();
+  const several = agents.length > 1;
+  const shown = several ? arrange(agents, filters.term, filters.routine) : agents;
+  const full = agents.length >= MAX_AGENTS;
+  const follow = useFollow(filters, shown);
 
   if (agents.length === 0) {
     return <FirstAgent />;

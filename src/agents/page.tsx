@@ -29,10 +29,7 @@ export function AgentsPage({ account }: { account: PanelData }) {
     return <AgentDetail key={active.id + active.days.join() + active.time} agent={active} />;
   }
 
-  if (account.agents.length >= MAX_AGENTS) {
-    return <AgentsHome account={account} />;
-  }
-
+  // Another tab can reach the limit while someone writes here. Saving tells them, and the text stays.
   if (criar !== undefined) {
     const preset = presets.find((item) => item.name === criar);
 
@@ -43,6 +40,10 @@ export function AgentsPage({ account }: { account: PanelData }) {
         available={account.available}
       />
     );
+  }
+
+  if (account.agents.length >= MAX_AGENTS) {
+    return <AgentsHome account={account} />;
   }
 
   const preset = presets.find((item) => item.name === modelo);

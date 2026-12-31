@@ -114,6 +114,7 @@ export function Wheel({ label, unit, size, page, value, change, next, ref }: Pro
     const by = moves.get(event.key);
     if (by !== undefined) {
       event.preventDefault();
+      reset();
       drum.current?.step(by);
     }
   }
@@ -132,6 +133,8 @@ export function Wheel({ label, unit, size, page, value, change, next, ref }: Pro
       aria-valuetext={`${value} ${value === 1 ? unit[0] : unit[1]}`}
       onKeyDown={press}
       onFocus={reset}
+      onPointerDown={reset}
+      onWheel={reset}
     >
       <Numbers size={size} />
     </div>
