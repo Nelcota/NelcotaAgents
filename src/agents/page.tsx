@@ -5,7 +5,6 @@ import { Chat } from "./chat/screen";
 import { newAgent } from "./editor/draft";
 import { EditorScreen } from "./editor/screen";
 import { AgentsHome } from "./home/screen";
-import { MAX_AGENTS } from "./model";
 import { presets } from "./presets";
 
 export function AgentsPage({ account }: { account: PanelData }) {
@@ -34,10 +33,8 @@ export function AgentsPage({ account }: { account: PanelData }) {
     return <Chat agent={owned} available={account.available} />;
   }
 
-  if (account.agents.length >= MAX_AGENTS) {
-    return <AgentsHome account={account} />;
-  }
-
+  // Another tab can reach the limit while someone writes here. Saving or sending
+  // tells them, and the text stays.
   if (criar !== undefined) {
     const model = presets.find((item) => item.name === criar);
 

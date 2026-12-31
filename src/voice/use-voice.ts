@@ -5,7 +5,8 @@ import { explain, openSession, type Session, type Words } from "./session";
 const silent: Words = { said: "", draft: "" };
 
 type Phase = "off" | "opening" | "listening" | "finishing";
-type Options = { write: (text: string) => void; active: ((on: boolean) => void) | undefined };
+// Writing answers with a warning when the text did not fit.
+type Options = { write: (text: string) => string; active: ((on: boolean) => void) | undefined };
 
 function useProgress(active: Options["active"]) {
   const [phase, setPhase] = useState<Phase>("off");
@@ -29,10 +30,21 @@ function useProgress(active: Options["active"]) {
   return { phase, setPhase, words, setWords, error, setError, level, begin, reset };
 }
 
+// The recording can end by itself, long after the draft it started with has changed.
+function useLatest<T>(value: T) {
+  const latest = useRef(value);
+  useEffect(() => {
+    latest.current = value;
+  }, [value]);
+
+  return latest;
+}
+
 export function useVoice({ write, active }: Options) {
   const progress = useProgress(active);
   const { phase, setPhase, words, setWords, error, setError, level, begin, reset } = progress;
   const session = useRef<Session>(undefined);
+  const latest = useLatest(write);
 
   useEffect(() => () => session.current?.cancel(), []);
 
@@ -55,7 +67,7 @@ export function useVoice({ write, active }: Options) {
         // Someone may have canceled while the last words were being transcribed.
         if (session.current === current) {
           end();
-          write(text);
+          setError(latest.current(text));
         }
       })
       .catch((reason: unknown) => fail(current, reason));
@@ -96,7 +108,7 @@ export function useVoice({ write, active }: Options) {
       .catch((reason: unknown) => fail(current, reason));
   }
 
-  return { phase, words, error, level, start, stop, cancel: end };
+  return { phase, words, error, level, start, stop, cancel: end, dismiss: () => setError("") };
 }
 
 export type Voice = ReturnType<typeof useVoice>;
