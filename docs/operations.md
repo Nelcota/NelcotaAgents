@@ -115,6 +115,10 @@ Use the latest stable releases for new dependencies and upgrades. Preview update
 
 The esbuild override pins the transitive version used by Drizzle Kit's legacy loader to a patched release for GHSA-67mh-4wv8-2f99. Recheck it when updating Drizzle Kit.
 
+### Continuous integration
+
+The [CI workflow](../.github/workflows/ci.yml) runs `bun ci`, `bun run verify` and `bun run build` on every pull request and on `main`, with a PostgreSQL that only lives during the job. It uses no repository secret, so it also works for forks. When updating, keep its Bun and PostgreSQL versions equal to the local ones, and pin each action to the full commit of a release.
+
 ### Project layout
 
 - `src/routes/` connects TanStack Start to the access screen, protected dashboard and auth API.
