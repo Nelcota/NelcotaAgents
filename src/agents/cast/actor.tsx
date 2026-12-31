@@ -4,6 +4,7 @@ import type { CastLook } from "./design";
 import { layoutOf } from "./layout";
 import type { Mood } from "./mood";
 import { castUrl, darkEyes, type Layers, paintLayers } from "./paint";
+import { Celebration, Thoughts, ToolScene, useScenePictures } from "./scenes/scene";
 import { useGaze } from "./use-gaze";
 
 const RESOLUTION = 640;
@@ -84,23 +85,10 @@ function Eyes({ look, active }: { look: CastLook; active: boolean }) {
   );
 }
 
-const burst = ["badge", "star", "badge", "star", "badge"];
-
-function Effect({ mood }: { mood: Mood }) {
+function Effect({ mood, accent }: { mood: Mood; accent: string }) {
   switch (mood) {
-    case "working":
-      return (
-        <span className="cast-dots">
-          <i />
-          <i />
-          <i />
-        </span>
-      );
-
     case "done":
-      return burst.map((name, index) => (
-        <img key={index} className="cast-star" src={castUrl(name)} alt="" />
-      ));
+      return <Celebration accent={accent} />;
 
     case "failed":
       return <img className="cast-yarn" src={castUrl("yarn")} alt="" />;
@@ -116,12 +104,29 @@ function Effect({ mood }: { mood: Mood }) {
   }
 }
 
+type HeldProps = {
+  look: CastLook;
+  working: boolean;
+  pictures: HTMLCanvasElement[] | undefined;
+  still: HTMLCanvasElement | undefined;
+};
+
+function Held({ look, working, pictures, still }: HeldProps) {
+  if (!working) {
+    return <Layer image={still} className="cast-layer" />;
+  }
+
+  return pictures === undefined ? <Thoughts /> : <ToolScene look={look} images={pictures} />;
+}
+
 export function Actor({ look, mood }: { look: CastLook; mood: Mood }) {
   const { layers, failed } = useLayers(look);
+  const pictures = useScenePictures(look);
   const { center, tool } = layoutOf(look);
-  const style: CSSProperties & { "--cast-center": string; "--cast-tool": string } = {
+  const scene = mood === "working" && (tool === undefined || pictures !== undefined);
+  const style: CSSProperties & Record<"--cast-center" | "--accent-dye", string> = {
     "--cast-center": `${center}%`,
-    "--cast-tool": `${tool?.x ?? center}%`,
+    "--accent-dye": look.accent,
   };
 
   if (failed) {
@@ -133,7 +138,7 @@ export function Actor({ look, mood }: { look: CastLook; mood: Mood }) {
       className="cast-actor"
       data-mood={mood}
       data-body={look.body}
-      data-tool={look.tool}
+      data-scene={scene ? look.tool : undefined}
       data-ready={layers !== undefined}
       style={style}
     >
@@ -142,13 +147,13 @@ export function Actor({ look, mood }: { look: CastLook; mood: Mood }) {
         <span className="cast-act">
           <span className="cast-breath">
             <Layer image={layers?.body} className="cast-layer" />
-            <Eyes look={look} active={mood === "idle" || mood === "working"} />
+            <Eyes look={look} active={mood === "idle"} />
             <Layer image={layers?.rims} className="cast-layer" />
           </span>
         </span>
       </span>
-      <Layer image={layers?.tool} className="cast-tool" />
-      <Effect mood={mood} />
+      <Held look={look} working={scene} pictures={pictures} still={layers?.tool} />
+      <Effect mood={mood} accent={look.accent} />
     </span>
   );
 }

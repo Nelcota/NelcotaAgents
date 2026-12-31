@@ -1,0 +1,859 @@
+/* A scene is one story of 3.6 s and a rest of 1.8 s: the eyes look first, the tool acts and the
+   body answers a moment later. It only plays while the agent works. */
+.cast-actor {
+  --scene-time: 5.4s;
+  --felt-cream: #eedfc3;
+  --felt-coal: #3d3a40;
+  --felt-gold: #e3ab3a;
+  --felt-dark: rgb(0 0 0 / 0.28);
+  --felt-light: rgb(255 255 255 / 0.28);
+  --page-fold: #d9c8a8;
+  --page-light: #f1e4ca;
+  --page-edge: #eadabb;
+  --page-ink: #8a7a66;
+  container-type: inline-size;
+}
+.scene-prop {
+  position: absolute;
+  bottom: 4.5%;
+  translate: -50% 0;
+  transform-origin: 50% 95%;
+}
+.cast-actor .scene-prop :is(i, canvas),
+.cast-actor > :is(i, .scene-idea, .scene-seal) {
+  position: absolute;
+  display: block;
+}
+.cast-actor .scene-prop > :is(.scene-whole, .scene-slate) {
+  position: relative;
+  width: 100%;
+  height: auto;
+}
+.cast-actor i {
+  border-radius: 1cqw;
+  background: var(--accent-dye);
+  box-shadow:
+    inset 0 -0.45cqw 0.5cqw var(--felt-dark),
+    inset 0 0.3cqw 0.35cqw var(--felt-light);
+}
+.cast-actor i[data-tone="gold"] {
+  background: var(--felt-gold);
+}
+.cast-actor i[data-tone="coal"] {
+  background: var(--felt-coal);
+}
+.cast-actor i[data-tone="cream"] {
+  background: var(--felt-cream);
+}
+.scene-day {
+  width: 15.5%;
+  height: 14%;
+  rotate: 3deg;
+  translate: -50% -50%;
+  opacity: 0;
+}
+.cast-actor .scene-paragraph {
+  height: 3.4%;
+  background: var(--page-ink);
+  box-shadow: none;
+  opacity: 0.6;
+}
+.cast-actor .scene-page {
+  left: 51.5%;
+  top: 7%;
+  width: 37%;
+  height: 69%;
+  transform-origin: left;
+  border-radius: 0.4cqw 1.4cqw 1.4cqw 0.4cqw;
+  background: linear-gradient(90deg, var(--page-fold), var(--page-light) 22%, var(--page-edge));
+  box-shadow: none;
+  opacity: 0;
+}
+.scene-slate {
+  clip-path: polygon(0 40.5%, 18% 40.5%, 33% 36.5%, 100% 26%, 100% 100%, 0 100%);
+}
+.cast-actor .scene-prop > .scene-arm {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform-origin: 10.4% 39.8%;
+  clip-path: polygon(0 0, 100% 0, 100% 26%, 33% 36.5%, 18% 40.5%, 0 40.5%);
+}
+.cast-actor .scene-spark {
+  top: 4%;
+  width: 3.6%;
+  height: 15%;
+  transform-origin: 50% 100%;
+  background: var(--felt-cream);
+  opacity: 0;
+}
+.scene-stroke {
+  left: 24%;
+  height: 5.4%;
+  rotate: 7deg;
+  transform-origin: left;
+  opacity: 0;
+}
+.cast-actor .scene-prop > .scene-pen {
+  left: 8%;
+  top: -26%;
+  width: 58%;
+  height: auto;
+  transform: translate(52%, -58%) rotate(6deg);
+}
+.cast-actor .scene-prop > .scene-coin {
+  left: 24%;
+  top: -4%;
+  width: 52%;
+  height: auto;
+  opacity: 0;
+}
+.scene-key {
+  width: 13.6%;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  opacity: 0;
+}
+.cast-actor .scene-key,
+.cast-actor .scene-bubble {
+  border-radius: 50%;
+}
+.scene-digit {
+  top: 23%;
+  width: 5%;
+  height: 10%;
+  rotate: 5deg;
+  opacity: 0;
+}
+.cast-actor .scene-arc {
+  aspect-ratio: 1;
+  border: 1.1cqw solid;
+  border-color: transparent var(--felt-cream) transparent transparent;
+  border-radius: 50%;
+  background: none;
+  box-shadow: none;
+  opacity: 0;
+}
+.scene-code {
+  height: 3.6%;
+  rotate: 4.4deg;
+  transform-origin: left;
+  opacity: 0;
+}
+.scene-bubble {
+  aspect-ratio: 1;
+  opacity: 0;
+}
+.scene-idea {
+  right: 7%;
+  top: 1%;
+  width: 15%;
+  opacity: 0;
+}
+.scene-seal {
+  left: 2%;
+  bottom: 4%;
+  width: 21%;
+}
+.scene-confetti {
+  left: 46%;
+  top: 36%;
+  width: 2.6%;
+  height: 5.6%;
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .cast-actor[data-scene] .cast-eyes {
+    animation: scene-look var(--scene-time) var(--cast-ease-in-out) infinite;
+  }
+  .cast-actor[data-scene] .cast-act {
+    animation: scene-lean var(--scene-time) var(--cast-ease-in-out) infinite;
+  }
+  .cast-actor[data-scene] .cast-eye {
+    animation: scene-blink var(--scene-time) ease-in-out infinite;
+  }
+  .scene-prop {
+    animation: scene-lift var(--scene-time) var(--cast-ease-in-out) infinite;
+  }
+  /* No weight of its own, so that each part below can name its animation. */
+  :where(.scene-prop i, .scene-prop canvas, .scene-bubble, .scene-idea) {
+    animation: var(--scene-time) var(--cast-ease-out) var(--scene-delay, 0ms) infinite both;
+  }
+  .cast-actor .scene-day {
+    animation-name: scene-mark;
+  }
+  .cast-actor .scene-page {
+    animation-name: scene-turn;
+    /* A page is opaque from its first frame, so it must not show before its turn. */
+    animation-fill-mode: forwards;
+    animation-timing-function: var(--cast-ease-in-out);
+  }
+  .cast-actor .scene-prop > .scene-arm {
+    animation-name: scene-snap;
+    animation-timing-function: linear;
+  }
+  .cast-actor .scene-spark {
+    animation-name: scene-spark;
+  }
+  .cast-actor .scene-stroke {
+    animation-name: scene-stroke;
+    animation-timing-function: linear;
+  }
+  .cast-actor .scene-prop > .scene-pen {
+    animation-name: scene-pen;
+    animation-timing-function: ease-in-out;
+  }
+  .cast-actor .scene-key {
+    animation-name: scene-key;
+  }
+  .cast-actor .scene-digit {
+    animation-name: scene-digit;
+  }
+  .cast-actor .scene-prop > .scene-coin {
+    animation-name: scene-coin;
+  }
+  .cast-actor .scene-arc {
+    animation-name: scene-arc;
+  }
+  .cast-actor .scene-code {
+    animation-name: scene-code;
+    animation-timing-function: steps(6);
+  }
+  .cast-actor > .scene-bubble {
+    animation-name: scene-bubble;
+  }
+  .cast-actor > .scene-idea {
+    animation-name: scene-idea;
+  }
+
+  .cast-actor[data-scene="book"] .cast-eyes {
+    animation-name: scene-read;
+  }
+  .cast-actor[data-scene="clapper"] .cast-act {
+    animation-name: scene-jolt;
+  }
+  .cast-actor[data-scene="clapper"] .cast-eye {
+    animation-name: scene-startle;
+  }
+  .cast-actor[data-scene="magnifier"] .cast-eyes {
+    animation-name: scene-hunt-eyes;
+  }
+  .cast-actor[data-scene="magnifier"] .cast-eye {
+    animation-name: scene-hunt-blink;
+  }
+  .cast-actor[data-scene="magnifier"] [data-side="right"] {
+    animation-name: scene-hunt-blink, scene-magnify;
+  }
+  .cast-actor[data-scene="magnifier"] .scene-prop {
+    animation-name: scene-hunt;
+  }
+  .cast-actor[data-scene="megaphone"] .scene-prop {
+    animation-name: scene-shout;
+  }
+  .cast-actor[data-scene="laptop"] .scene-prop {
+    animation-name: scene-tap;
+  }
+  .cast-actor[data-scene="none"] .cast-act {
+    animation-name: scene-ponder;
+  }
+  .cast-actor[data-scene="none"] .cast-eyes {
+    animation-name: scene-wander;
+  }
+  .cast-actor[data-scene="none"] .cast-eye {
+    animation-name: scene-squint;
+  }
+  .scene-seal {
+    animation: scene-seal 500ms 780ms var(--cast-ease-out) both;
+  }
+  .scene-confetti {
+    animation: scene-confetti 1500ms 480ms var(--cast-ease-out);
+  }
+}
+
+@keyframes scene-look {
+  0%,
+  62%,
+  100% {
+    transform: none;
+  }
+  4%,
+  40% {
+    transform: translate(2.3cqw, 1.8cqw);
+  }
+  16% {
+    transform: translate(1.6cqw, 1.3cqw);
+  }
+  28% {
+    transform: translate(2.7cqw, 2.2cqw);
+  }
+  48% {
+    transform: translate(2.1cqw, 1.2cqw);
+  }
+}
+@keyframes scene-lean {
+  0%,
+  4%,
+  62%,
+  100% {
+    transform: none;
+  }
+  11%,
+  43% {
+    transform: rotate(1.8deg);
+  }
+  51% {
+    transform: rotate(0.5deg) scale(1.025, 0.975);
+  }
+  56% {
+    transform: scale(0.99, 1.012);
+  }
+}
+@keyframes scene-lift {
+  0%,
+  2%,
+  58%,
+  100% {
+    transform: none;
+  }
+  9%,
+  42% {
+    transform: translateY(-3%) rotate(-2.5deg);
+  }
+  49% {
+    transform: translateY(1%) scale(1.03, 0.96);
+  }
+}
+@keyframes scene-blink {
+  0%,
+  1%,
+  5%,
+  69%,
+  73%,
+  100% {
+    transform: none;
+  }
+  3%,
+  71% {
+    transform: scaleY(0.1);
+  }
+}
+@keyframes scene-mark {
+  0% {
+    opacity: 0;
+    scale: 0.5;
+  }
+  3% {
+    opacity: 1;
+    scale: 1.18;
+  }
+  5.5%,
+  52% {
+    opacity: 1;
+    scale: 1;
+  }
+  57%,
+  100% {
+    opacity: 0;
+    scale: 0.8;
+  }
+}
+@keyframes scene-turn {
+  0% {
+    opacity: 1;
+    transform: skewY(-7deg) scaleX(1);
+  }
+  8% {
+    transform: skewY(-15deg) scaleX(0.05);
+  }
+  16% {
+    opacity: 1;
+    transform: skewY(-7deg) scaleX(-1);
+  }
+  17%,
+  100% {
+    opacity: 0;
+    transform: skewY(-7deg) scaleX(-1);
+  }
+}
+@keyframes scene-read {
+  0%,
+  62%,
+  100% {
+    transform: none;
+  }
+  4%,
+  17%,
+  30% {
+    transform: translate(1.1cqw, 2cqw);
+  }
+  14%,
+  27%,
+  40% {
+    transform: translate(2.9cqw, 2cqw);
+  }
+  48% {
+    transform: translate(1.8cqw, 1cqw);
+  }
+}
+@keyframes scene-snap {
+  0%,
+  10%,
+  60%,
+  100% {
+    rotate: 0deg;
+  }
+  19% {
+    rotate: -13deg;
+  }
+  22.5%,
+  26% {
+    rotate: 11.5deg;
+  }
+  24% {
+    rotate: 8.5deg;
+  }
+  33% {
+    rotate: -13deg;
+  }
+  36.5%,
+  48% {
+    rotate: 11.5deg;
+  }
+  38% {
+    rotate: 8.5deg;
+  }
+}
+@keyframes scene-spark {
+  0% {
+    opacity: 0;
+    scale: 1 0.3;
+  }
+  2% {
+    opacity: 1;
+    scale: 1 1;
+  }
+  7%,
+  100% {
+    opacity: 0;
+    translate: 0 -60%;
+    scale: 1 0.6;
+  }
+}
+@keyframes scene-jolt {
+  0%,
+  62%,
+  100% {
+    transform: none;
+  }
+  20% {
+    transform: rotate(2deg);
+  }
+  23.5%,
+  37.5% {
+    transform: translateX(-1%) rotate(-1.5deg) scale(1.03, 0.97);
+  }
+  28%,
+  42% {
+    transform: rotate(1deg);
+  }
+}
+@keyframes scene-startle {
+  0%,
+  21%,
+  26%,
+  35.5%,
+  40%,
+  71%,
+  75%,
+  100% {
+    transform: none;
+  }
+  23%,
+  37.2%,
+  73% {
+    transform: scaleY(0.1);
+  }
+}
+@keyframes scene-stroke {
+  0% {
+    transform: scaleX(0);
+  }
+  8%,
+  55% {
+    transform: none;
+    opacity: 1;
+  }
+  60%,
+  100% {
+    transform: none;
+    opacity: 0;
+  }
+}
+@keyframes scene-pen {
+  0%,
+  8%,
+  62%,
+  100% {
+    transform: translate(52%, -58%) rotate(6deg);
+  }
+  12% {
+    transform: translate(0, -69%) rotate(-4deg);
+  }
+  20% {
+    transform: translate(62%, -61%) rotate(4deg);
+  }
+  21% {
+    transform: translate(26%, -62%) rotate(0);
+  }
+  22% {
+    transform: translate(-3%, -47%) rotate(-4deg);
+  }
+  29% {
+    transform: translate(80%, -38%) rotate(4deg);
+  }
+  30% {
+    transform: translate(34%, -42%) rotate(0);
+  }
+  31% {
+    transform: translate(-6%, -25%) rotate(-4deg);
+  }
+  38% {
+    transform: translate(72%, -17%) rotate(4deg);
+  }
+  39% {
+    transform: translate(30%, -20%) rotate(0);
+  }
+  40% {
+    transform: translate(-9%, -3%) rotate(-4deg);
+  }
+  45% {
+    transform: translate(38%, 2%) rotate(3deg);
+  }
+  52% {
+    transform: translate(52%, -58%) rotate(10deg);
+  }
+}
+@keyframes scene-hunt {
+  0%,
+  2%,
+  60%,
+  100% {
+    transform: none;
+  }
+  13%,
+  34% {
+    transform: translate(var(--lens-x), var(--lens-y)) rotate(-3deg);
+  }
+  24% {
+    transform: translate(var(--lens-x), calc(var(--lens-y) - 0.8cqw));
+  }
+  46% {
+    transform: translate(calc(var(--lens-x) * 0.35), calc(var(--lens-y) * 1.1)) rotate(9deg);
+  }
+  54% {
+    transform: translateY(2%) scale(1.03, 0.96);
+  }
+}
+@keyframes scene-magnify {
+  0%,
+  9%,
+  38%,
+  100% {
+    scale: 1;
+  }
+  14%,
+  34% {
+    scale: 1.36;
+  }
+}
+@keyframes scene-hunt-eyes {
+  0%,
+  62%,
+  100% {
+    transform: none;
+  }
+  4%,
+  8% {
+    transform: translate(2.6cqw, 2cqw);
+  }
+  14%,
+  36% {
+    transform: translate(0.4cqw, 0.2cqw);
+  }
+  46% {
+    transform: translate(2cqw, -1cqw);
+  }
+  54% {
+    transform: translate(2.6cqw, 2cqw);
+  }
+}
+@keyframes scene-hunt-blink {
+  0%,
+  22%,
+  28%,
+  69%,
+  73%,
+  100% {
+    transform: none;
+  }
+  25%,
+  71% {
+    transform: scaleY(0.1);
+  }
+}
+@keyframes scene-key {
+  0% {
+    opacity: 0;
+    scale: 1;
+  }
+  1.2% {
+    opacity: 1;
+    scale: 0.86;
+  }
+  5% {
+    opacity: 1;
+    scale: 1;
+  }
+  8%,
+  100% {
+    opacity: 0;
+    scale: 1;
+  }
+}
+@keyframes scene-digit {
+  0% {
+    opacity: 0;
+    translate: 0 40%;
+  }
+  2%,
+  50% {
+    opacity: 1;
+    translate: 0 0;
+  }
+  55%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes scene-coin {
+  0%,
+  38% {
+    opacity: 0;
+    transform: translateY(40%) scale(0.7);
+  }
+  40% {
+    opacity: 1;
+  }
+  45% {
+    opacity: 1;
+    transform: translateY(-82%) rotate(-14deg);
+  }
+  50%,
+  55% {
+    opacity: 1;
+    transform: translateY(-70%) rotate(8deg);
+  }
+  61%,
+  100% {
+    opacity: 0;
+    transform: translateY(30%) scale(0.8);
+  }
+}
+@keyframes scene-arc {
+  0% {
+    opacity: 0;
+    scale: 0.5;
+  }
+  3% {
+    opacity: 1;
+  }
+  14%,
+  100% {
+    opacity: 0;
+    scale: 1.35;
+  }
+}
+@keyframes scene-shout {
+  0%,
+  4%,
+  60%,
+  100% {
+    transform: none;
+  }
+  10%,
+  24%,
+  38% {
+    transform: rotate(-9deg) scale(1.07);
+  }
+  17%,
+  31% {
+    transform: rotate(-5deg) scale(0.99);
+  }
+  48% {
+    transform: rotate(2deg);
+  }
+}
+@keyframes scene-code {
+  0% {
+    transform: scaleX(0);
+    opacity: 1;
+  }
+  9%,
+  53% {
+    transform: none;
+    opacity: 1;
+  }
+  57%,
+  100% {
+    opacity: 0;
+    transform: none;
+  }
+}
+@keyframes scene-tap {
+  0%,
+  8%,
+  58%,
+  100% {
+    transform: none;
+  }
+  11%,
+  17%,
+  23%,
+  29%,
+  35%,
+  41% {
+    transform: translateY(1.2%);
+  }
+  14%,
+  20%,
+  26%,
+  32%,
+  38%,
+  44% {
+    transform: translateY(-0.6%);
+  }
+}
+@keyframes scene-ponder {
+  0%,
+  66%,
+  100% {
+    transform: none;
+  }
+  10%,
+  38% {
+    transform: translateY(1%) scale(1.07) rotate(-3deg);
+  }
+  44% {
+    transform: scale(1.06, 0.93);
+  }
+  50% {
+    transform: translateY(-6%) scale(0.97, 1.05);
+  }
+  56% {
+    transform: scale(1.04, 0.96);
+  }
+}
+@keyframes scene-wander {
+  0%,
+  66%,
+  100% {
+    transform: none;
+  }
+  8%,
+  18% {
+    transform: translate(-2cqw, -2.4cqw);
+  }
+  24%,
+  36% {
+    transform: translate(2.4cqw, -2.4cqw);
+  }
+  46% {
+    transform: none;
+  }
+}
+@keyframes scene-squint {
+  0%,
+  9%,
+  40%,
+  69%,
+  73%,
+  100% {
+    transform: none;
+  }
+  14%,
+  36% {
+    transform: scaleY(0.62);
+  }
+  46%,
+  58% {
+    transform: scale(1.12);
+  }
+  71% {
+    transform: scaleY(0.1);
+  }
+}
+@keyframes scene-bubble {
+  0% {
+    opacity: 0;
+    scale: 0.4;
+  }
+  3%,
+  24% {
+    opacity: 1;
+    scale: 1;
+  }
+  28%,
+  100% {
+    opacity: 0;
+    scale: 0.7;
+  }
+}
+@keyframes scene-idea {
+  0%,
+  43% {
+    opacity: 0;
+    scale: 0.5;
+  }
+  48% {
+    opacity: 1;
+    scale: 1.2;
+  }
+  52%,
+  68% {
+    opacity: 1;
+    scale: 1;
+  }
+  73%,
+  100% {
+    opacity: 0;
+    scale: 0.9;
+  }
+}
+@keyframes scene-seal {
+  from {
+    opacity: 0;
+    transform: scale(0.4) rotate(-30deg);
+  }
+  55% {
+    opacity: 1;
+    transform: scale(1.15) rotate(6deg);
+  }
+}
+@keyframes scene-confetti {
+  0% {
+    opacity: 0;
+    transform: none;
+  }
+  6% {
+    opacity: 1;
+  }
+  42% {
+    opacity: 1;
+    transform: translate(var(--fly-x), var(--fly-y)) rotate(var(--fly-turn));
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--fly-x), calc(var(--fly-y) + 16cqw)) rotate(calc(var(--fly-turn) * 2));
+  }
+}

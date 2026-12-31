@@ -22,8 +22,7 @@
 .cast-breath,
 .cast-eyes,
 .cast-layer,
-.cast-ground,
-.cast-tool {
+.cast-ground {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -36,9 +35,6 @@
 }
 .cast-pose {
   transition: transform 380ms var(--cast-ease-in-out);
-}
-.cast-tool {
-  transform-origin: var(--cast-tool) 95%;
 }
 .cast-eyes {
   transition: translate 150ms ease-out;
@@ -79,9 +75,6 @@
 [data-mood="listening"] .cast-shape {
   transform: scale(1.16);
 }
-[data-mood="working"] .cast-shape {
-  transform: scale(1.06, 0.6);
-}
 [data-mood="failed"] .cast-pose {
   transform: rotate(-6deg) scale(1.02, 0.965);
 }
@@ -101,7 +94,7 @@
   transform: translateY(14%) scale(1.05, 0.36);
 }
 
-.cast-actor > :is(.cast-yarn, .cast-battery, .cast-sleep, .cast-star, .cast-dots) {
+.cast-actor > :is(.cast-yarn, .cast-battery, .cast-sleep) {
   position: absolute;
   height: auto;
 }
@@ -119,26 +112,6 @@
   right: 3%;
   top: 4%;
   width: 18%;
-}
-.cast-star {
-  left: 41%;
-  top: 34%;
-  width: 11%;
-  opacity: 0;
-}
-.cast-actor > .cast-dots {
-  --cast-dot: #f3e4c8;
-  display: flex;
-  gap: 5%;
-  right: 3%;
-  top: 6%;
-  width: 18%;
-}
-.cast-dots i {
-  flex: 1;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: var(--cast-dot);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -176,50 +149,11 @@
   [data-body="caco"][data-mood="idle"] .cast-act {
     animation-name: cast-stretch;
   }
-  [data-mood="working"] .cast-act {
-    animation: cast-sway 1.5s ease-in-out infinite;
-  }
-  [data-mood="working"] .cast-tool {
-    animation: cast-nudge 1.5s ease-in-out infinite;
-  }
-  [data-mood="working"][data-tool="pencil"] .cast-tool {
-    animation: cast-scribble 0.75s ease-in-out infinite;
-  }
-  [data-mood="working"][data-tool="magnifier"] .cast-tool {
-    animation: cast-sweep 2.4s ease-in-out infinite;
-  }
-  .cast-dots i {
-    animation: cast-dot 1.2s ease-in-out infinite;
-  }
-  .cast-dots i:nth-child(2) {
-    animation-delay: 160ms;
-  }
-  .cast-dots i:nth-child(3) {
-    animation-delay: 320ms;
-  }
   [data-mood="done"] .cast-act {
     animation: cast-hop 920ms;
   }
   [data-mood="done"] .cast-ground {
     animation: cast-hop-shadow 920ms;
-  }
-  .cast-star {
-    animation: cast-burst 1250ms 230ms var(--cast-ease-out);
-  }
-  .cast-star:nth-of-type(1) {
-    --cast-throw: -330%, -150%;
-  }
-  .cast-star:nth-of-type(2) {
-    --cast-throw: -205%, -290%;
-  }
-  .cast-star:nth-of-type(3) {
-    --cast-throw: 15%, -300%;
-  }
-  .cast-star:nth-of-type(4) {
-    --cast-throw: 220%, -285%;
-  }
-  .cast-star:nth-of-type(5) {
-    --cast-throw: 340%, -140%;
   }
   [data-mood="failed"] .cast-act {
     animation: cast-recoil 620ms;
@@ -317,50 +251,6 @@
     transform: scale(1.03, 0.97);
   }
 }
-@keyframes cast-sway {
-  0%,
-  100% {
-    transform: rotate(-1.6deg);
-  }
-  50% {
-    transform: rotate(1.6deg);
-  }
-}
-@keyframes cast-nudge {
-  50% {
-    transform: rotate(-5deg) translateY(-1%);
-  }
-}
-@keyframes cast-scribble {
-  0%,
-  100% {
-    transform: rotate(-7deg);
-  }
-  50% {
-    transform: rotate(6deg) translateX(-2%);
-  }
-}
-@keyframes cast-sweep {
-  0%,
-  100% {
-    transform: rotate(5deg);
-  }
-  50% {
-    transform: translateX(-9%) rotate(-9deg);
-  }
-}
-@keyframes cast-dot {
-  0%,
-  60%,
-  100% {
-    transform: none;
-    opacity: 0.45;
-  }
-  30% {
-    transform: translateY(-55%);
-    opacity: 1;
-  }
-}
 @keyframes cast-hop {
   0% {
     transform: none;
@@ -391,21 +281,6 @@
   }
   66% {
     opacity: 1;
-  }
-}
-@keyframes cast-burst {
-  0% {
-    opacity: 0;
-    transform: scale(0.6);
-  }
-  22%,
-  62% {
-    opacity: 1;
-    transform: translate(var(--cast-throw)) rotate(20deg);
-  }
-  100% {
-    opacity: 0;
-    transform: translate(var(--cast-throw)) rotate(32deg) scale(0.9);
   }
 }
 @keyframes cast-recoil {
