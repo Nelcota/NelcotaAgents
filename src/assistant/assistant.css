@@ -122,11 +122,6 @@
   background: var(--stage-fill);
   transition: background-color 150ms ease;
 }
-.stage-suggestions button:first-child {
-  background: var(--button-main-fill);
-  color: var(--button-main-text);
-  border-color: transparent;
-}
 .stage-suggestions strong {
   margin-top: 10px;
   font-weight: 500;
@@ -141,9 +136,6 @@
   font-size: 0.78rem;
   line-height: 1.35;
   margin-top: 2px;
-}
-.stage-suggestions button:first-child span {
-  color: color-mix(in srgb, currentColor 75%, transparent);
 }
 .stage-dock [role="alert"] {
   color: var(--error);
@@ -270,7 +262,6 @@
   .chat-input button:enabled:hover {
     background: var(--raised);
   }
-  .stage-suggestions button:first-child:enabled:hover,
   .chat-input .stage-send:enabled:hover {
     background: var(--menu-text);
   }

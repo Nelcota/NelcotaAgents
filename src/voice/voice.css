@@ -30,7 +30,7 @@
   width: 2.5px;
   height: 18px;
   border-radius: 2px;
-  background: var(--accent);
+  background: var(--soft);
   transform: scaleY(0.16);
 }
 .voice-meter time {
@@ -41,9 +41,12 @@
   text-align: right;
 }
 .chat-input .voice-finish {
-  background: var(--accent);
-  color: var(--bg);
+  background: var(--button-main-fill);
+  color: var(--button-main-text);
   scale: 0.86;
+}
+.chat-input .voice-finish:focus-visible {
+  outline-color: var(--soft);
 }
 .chat-input .voice-finish:disabled {
   opacity: 0.55;
@@ -51,7 +54,7 @@
 
 @media (hover: hover) and (pointer: fine) {
   .chat-input .voice-finish:enabled:hover {
-    background: var(--success);
+    background: var(--menu-text);
   }
 }
 @media (prefers-reduced-motion: no-preference) {
