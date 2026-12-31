@@ -61,6 +61,21 @@ export const Bot = icon(
   </>,
 );
 
+// The same character twice, one behind the other, so a group never looks like a single agent.
+export const Bots = icon(
+  <>
+    <path d="M10.2 5.3A6.5 6.5 0 0 1 22 9v6.3c0 1.5-1.6 2.2-2.7 1.2" />
+    <path
+      {...body}
+      d="M2 14.5a6.5 6.5 0 0 1 13 0v4.6c0 1.4-1.6 2-2.6 1.1a1.6 1.6 0 0 0-2.3 0l-.5.4a1.6 1.6 0 0 1-2.2 0l-.5-.4a1.6 1.6 0 0 0-2.3 0C3.6 21.1 2 20.5 2 19.1z"
+    />
+    <Stitch x={6.4} y={14.5} height={4.2} width={2.1} move="blink" />
+    <Stitch x={10.6} y={14.5} height={4.2} width={2.1} move="blink" />
+    <Stitch outside x={15.2} y={7.8} height={3.4} width={1.8} move="blink" />
+    <Stitch outside x={18.9} y={7.8} height={3.4} width={1.8} move="blink" />
+  </>,
+);
+
 const bubble =
   "M12 3.5c5.2 0 9 3.4 9 8s-3.8 8-9 8c-1.2 0-2.3-.2-3.3-.5L5 20.4a.9.9 0 0 1-1.2-1.1l.9-2.9A7.6 7.6 0 0 1 3 11.5c0-4.6 3.8-8 9-8z";
 

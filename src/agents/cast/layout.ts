@@ -25,6 +25,7 @@ type Figure = {
   brow: { at: Point; width: number; turn: number };
   ears: { at: Point; width: number };
   chest: Point;
+  star?: Point;
   foot: number;
 };
 
@@ -78,6 +79,18 @@ const figures: Record<Body, Figure> = {
     brow: { at: [48.5, 20], width: 58, turn: -4 },
     ears: { at: [48.5, -3], width: 90 },
     chest: [47, 63],
+    foot: 0.8,
+  },
+  amora: {
+    width: 86,
+    tall: 0.713,
+    headroom: 0.93,
+    eyes: { at: [39, 55], gap: 7.4, size: 5 },
+    brow: { at: [42, 23], width: 40, turn: -3 },
+    ears: { at: [42, 2], width: 88 },
+    chest: [39, 83],
+    // Low and wide, so the usual spot would be behind the tangled yarn.
+    star: [39, 80],
     foot: 0.8,
   },
 };
@@ -139,11 +152,11 @@ function hatPiece(look: CastLook, figure: Figure, width: number, place: Place): 
   };
 }
 
-function badgePiece({ detail }: CastLook, chest: Point, scale: number, place: Place) {
+function badgePiece({ detail }: CastLook, figure: Figure, scale: number, place: Place) {
   const centered = { anchor: [0.5, 0.5] as const };
-  const [x, y] = chest;
+  const [x, y] = figure.chest;
   if (detail === "star") {
-    const at = place([x - 17, y]);
+    const at = place(figure.star ?? [x - 17, y]);
 
     return {
       ...at,
@@ -157,7 +170,7 @@ function badgePiece({ detail }: CastLook, chest: Point, scale: number, place: Pl
 
   if (detail === "bow") {
     return {
-      ...place(chest),
+      ...place(figure.chest),
       ...centered,
       image: "bow",
       dye: "accent",
@@ -196,7 +209,7 @@ export function layoutOf(look: CastLook) {
     turn: 0,
   };
   const worn = [
-    badgePiece(look, figure.chest, scale, place),
+    badgePiece(look, figure, scale, place),
     hatPiece(look, figure, width, place),
   ].filter((piece) => piece !== undefined);
   const rims: Piece | undefined = glasses

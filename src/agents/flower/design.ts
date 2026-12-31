@@ -26,6 +26,7 @@ export const petals = [
   ["Tangerina", "#ff7900"],
   ["Rosa", "#ff99bf"],
   ["Lilás", "#be9efa"],
+  ["Uva", "#7b4f93"],
 ] as const;
 export const flowerDesign = z.strictObject({
   body: z.literal("flower"),

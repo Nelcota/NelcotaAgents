@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import { colorOf, dye, type Flower, petals } from "../flower/design";
 
-export const bodies = ["flora", "bento", "nino", "tico", "caco"] as const;
+export const bodies = ["flora", "bento", "nino", "tico", "caco", "amora"] as const;
 export const hats = ["none", "beret", "beanie", "newsboy", "cap", "headphones"] as const;
 export const details = ["none", "glasses", "star", "bow"] as const;
 export const tools = [

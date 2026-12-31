@@ -65,6 +65,12 @@ test("eyes stay on the face and the tool stays inside the frame in every combina
   }
 });
 
+test("the star of the low cat is not hidden by the yarn of a failure", () => {
+  const yarnEnd = 27;
+  const [star] = layoutOf({ ...starter, body: "amora", detail: "star" }).worn;
+  expect(Number(star?.x) - Number(star?.width) / 2).toBeGreaterThan(yarnEnd);
+});
+
 test("glasses leave room for the eyes inside each lens", () => {
   for (const body of bodies) {
     const { eyes, rims } = layoutOf({ ...starter, body, detail: "glasses" });
