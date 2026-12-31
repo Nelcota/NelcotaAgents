@@ -2,9 +2,10 @@ import { createServerFn } from "@tanstack/react-start";
 import { getRequestHeaders, setResponseHeader } from "@tanstack/react-start/server";
 
 import { auth, database } from "../auth/server/instance.server";
-import { agentCommand, draft, type Rehearsal, type Reply } from "./model";
+import { readTalk, renewTalk } from "./conversation.server";
+import { agentCommand, draft, type Rehearsal, type Reply, talkCommand } from "./model";
 import { changeSchedule, history, removeAgent, saveAgent } from "./repository.server";
-import { execute, rehearse } from "./runner.server";
+import { beginTalk, execute, rehearse } from "./runner.server";
 
 const unfinished = "Não foi possível concluir a operação. Atualize a página.";
 
@@ -33,6 +34,31 @@ export const testAgent = createServerFn({ method: "POST" })
 
     try {
       return await rehearse(database, person.owner, tested);
+    } catch {
+      return { ok: false, error: unfinished };
+    }
+  });
+
+export const converse = createServerFn({ method: "POST" })
+  .validator(talkCommand)
+  .handler(async ({ data: command }): Promise<Reply> => {
+    const person = await identify();
+    if (!person.ok) {
+      return person;
+    }
+
+    const { owner } = person;
+    try {
+      switch (command.action) {
+        case "read":
+          return await readTalk(database, owner, command.id);
+        case "renew":
+          return await renewTalk(database, owner, command.id);
+        case "say":
+          return await execute(database, { ...command, owner, scheduled: false });
+        case "begin":
+          return await beginTalk(database, owner, command);
+      }
     } catch {
       return { ok: false, error: unfinished };
     }

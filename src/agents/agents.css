@@ -1,11 +1,4 @@
-.agent-section {
-  display: grid;
-  gap: 16px;
-  min-width: 0;
-  grid-template-columns: minmax(0, 1fr);
-}
 .agent-head,
-.agent-row,
 .ag-btn {
   display: flex;
   align-items: center;
@@ -15,19 +8,14 @@
   justify-content: space-between;
   gap: 16px;
 }
-.agent-head,
-.agent-row {
+.agent-head {
   flex-wrap: wrap;
 }
-.agent-head p,
-.ag-profile p,
-.agent-empty,
-.ag-result p {
+.agent-head p {
   color: var(--soft);
   white-space: pre-wrap;
 }
-.ag-dialog .agent-head p,
-.ag-profile p {
+.ag-dialog .agent-head p {
   margin-top: 10px;
 }
 .ag-btn {
@@ -47,13 +35,6 @@
 .ag-btn:disabled {
   opacity: 0.6;
   cursor: not-allowed;
-}
-.ag-result,
-.agent-empty {
-  padding: clamp(18px, 2.4cqw, 32px);
-  background: var(--card);
-  border-radius: var(--radius-item);
-  min-width: 0;
 }
 .ag-dialog {
   position: fixed;
@@ -99,9 +80,6 @@
   overflow-wrap: anywhere;
   margin-top: 16px;
 }
-.ag-profile .agent-row {
-  margin-top: 18px;
-}
 .ag-delete {
   color: var(--soft);
   min-height: 40px;
@@ -113,31 +91,6 @@
 }
 .ag-dialog .ag-error {
   margin-bottom: 16px;
-}
-.ag-result {
-  padding: 16px 20px;
-}
-.ag-result button[data-state="open"] svg {
-  transform: rotate(90deg);
-}
-.ag-result button {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  text-align: left;
-  cursor: pointer;
-  font-weight: 450;
-}
-.ag-result p,
-.ag-result [data-slot="collapsible-content"] > div {
-  margin-top: 12px;
-  white-space: pre-wrap;
-}
-.ag-result [data-slot="collapsible-content"] > div {
-  border-top: 1px solid var(--tag);
-  padding-top: 16px;
-  line-height: 1.7;
 }
 @media (hover: hover) and (pointer: fine) {
   .ag-delete:hover {

@@ -7,8 +7,8 @@ import { InputGroup, InputGroupInput } from "@/components/ui/input-group";
 
 import { MAX_NAME, MAX_PASSWORD, MIN_PASSWORD } from "../auth/credentials";
 import { Eye, EyeOff } from "../icons/people";
+import { Avatar } from "./menu/account";
 import { displayName, formatDate, type PanelData } from "./model";
-import { Avatar } from "./navigation";
 import { useChange } from "./use-change";
 
 function SaveButton({

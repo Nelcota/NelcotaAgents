@@ -1,4 +1,4 @@
-import { type ReactNode, type RefObject, useRef } from "react";
+import { type FocusEvent, type ReactNode, type RefObject, useRef } from "react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -59,6 +59,11 @@ type ComposerProps = {
   error?: string;
   note?: ReactNode;
   suggestions?: readonly Suggestion[] | undefined;
+  // Where the page starts: opening it puts the cursor here.
+  start?: boolean;
+  // Takes the place of the button that adds context.
+  tools?: ReactNode;
+  children?: ReactNode;
 };
 
 const additions = ["Objetivo", "Público", "Contexto", "Formato da resposta"];
@@ -148,6 +153,13 @@ type FieldProps = ComposerProps & {
   speak: () => void;
 };
 
+// Text that was already there is a beginning, so the cursor goes to its end.
+function continueText({ target }: FocusEvent<HTMLTextAreaElement>) {
+  if (target.selectionEnd === 0) {
+    target.setSelectionRange(target.value.length, target.value.length);
+  }
+}
+
 function Writer(props: FieldProps) {
   const {
     draft,
@@ -162,6 +174,8 @@ function Writer(props: FieldProps) {
     field,
     insert,
     speak,
+    start = false,
+    tools,
   } = props;
   const trigger = useRef<HTMLButtonElement>(null);
 
@@ -181,9 +195,13 @@ function Writer(props: FieldProps) {
 
   return (
     <>
-      <AddContext locked={locked} draft={draft} limit={limit} insert={insert} />
+      {tools === undefined && (
+        <AddContext locked={locked} draft={draft} limit={limit} insert={insert} />
+      )}
       <InputGroupTextarea
         ref={field}
+        data-start={start ? "" : undefined}
+        onFocus={start ? continueText : undefined}
         aria-label={label}
         rows={1}
         value={draft}
@@ -198,6 +216,7 @@ function Writer(props: FieldProps) {
           }
         }}
       />
+      {tools}
       <Speak disabled={locked || draft.length >= limit} speak={speak} />
       {button}
     </>
@@ -211,8 +230,12 @@ const announcements = {
   finishing: "Finalizando a transcrição.",
 } satisfies Record<Voice["phase"], string>;
 
+function tooLong(limit: number) {
+  return `O texto passou de ${limit} caracteres, e o final da sua fala ficou de fora.`;
+}
+
 export function Composer(props: ComposerProps) {
-  const { draft, change, limit, locked = false, error, speaking, submit } = props;
+  const { draft, change, limit, locked = false, error, speaking, submit, children } = props;
   const field = useRef<HTMLTextAreaElement>(null);
 
   function insert(text: string) {
@@ -227,9 +250,7 @@ export function Composer(props: ComposerProps) {
     const text = join(draft, spoken);
     insert(text);
 
-    return text.length > limit
-      ? `O texto passou de ${limit} caracteres, e o final da sua fala ficou de fora.`
-      : "";
+    return text.length > limit ? tooLong(limit) : "";
   }
 
   const voice = useVoice({ write, active: speaking });
@@ -276,6 +297,7 @@ export function Composer(props: ComposerProps) {
           />
         )}
       </InputGroup>
+      {children}
     </div>
   );
 }

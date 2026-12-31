@@ -1,7 +1,6 @@
 import { Link, useSearch } from "@tanstack/react-router";
-import { type CSSProperties, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
-import { Avatar as AvatarRoot, AvatarFallback } from "@/components/ui/avatar";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -11,314 +10,127 @@ import {
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
 import { Button } from "@/components/ui/button";
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Sheet, SheetClose, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { useSidebar } from "@/components/ui/sidebar";
 
-import { MAX_AGENTS, type Profile } from "../agents/model";
-import { AgentPortrait } from "../agents/portrait";
-import { type Preset, presets } from "../agents/presets";
-import { describeDays } from "../agents/schedule";
-import { client } from "../auth/client";
-import { Bot, Bots, ChevronRight, Home, LogOut, Menu, PanelToggle, X } from "../icons/navigation";
-import { KeyRound } from "../icons/people";
+import { Home, Menu, PanelToggle, Search, X } from "../icons/navigation";
 import { Finder } from "./finder";
-import {
-  displayName,
-  type MenuSection,
-  pages,
-  type PanelData,
-  panelTarget,
-  type Section,
-} from "./model";
+import { AccountMenu, AccountRow } from "./menu/account";
+import { AgentMenu } from "./menu/agents";
+import { type MenuSection, pages, type PanelData, panelTarget, type Section } from "./model";
 
 type NavProps = { section: Section; account: PanelData };
+type PageLinkProps = { page: MenuSection; current: boolean; inside?: boolean };
 
-export function Avatar({ account }: { account: Pick<PanelData, "name" | "email"> }) {
-  const initials = displayName(account)
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((word) => Array.from(word)[0])
-    .join("")
-    .toUpperCase();
+function PageLink({ page, current, inside = false }: PageLinkProps) {
+  const { label, icon: Icon } = pages[page];
 
   return (
-    <AvatarRoot className="account-avatar" aria-hidden="true">
-      <AvatarFallback>{initials}</AvatarFallback>
-    </AvatarRoot>
+    <Link
+      {...panelTarget(page)}
+      className="nav-item"
+      title={label}
+      activeOptions={{ exact: true, includeSearch: true }}
+      aria-current={current ? "page" : undefined}
+      data-inside={inside ? "" : undefined}
+    >
+      <Icon />
+      <span className="nav-label">{label}</span>
+    </Link>
   );
 }
 
-function AccountRow({ account }: Pick<NavProps, "account">) {
-  const [state, setState] = useState<"ready" | "pending" | "error">("ready");
+const adminPages = ["admin", "usuarios", "execucoes", "auditoria"] as const;
 
-  async function signOut() {
-    setState("pending");
-    try {
-      const result = await client.signOut({ fetchOptions: { signal: AbortSignal.timeout(15000) } });
-      if (result.error !== null) {
-        setState("error");
-
-        return;
-      }
-
-      window.location.replace("/");
-    } catch {
-      setState("error");
-    }
-  }
-
-  return (
-    <div className="nav-account">
-      {state === "error" && <p role="alert">Não foi possível sair. Tente de novo.</p>}
-      <div className="nav-band">
-        <Link
-          {...panelTarget("configuracoes")}
-          aria-haspopup="dialog"
-          className="identity"
-          aria-label="Editar perfil"
-          title={`${displayName(account)} · ${account.email}`}
-        >
-          <Avatar account={account} />
-          <span className="nav-label">
-            <strong>{displayName(account)}</strong>
-            <span>{account.email}</span>
-          </span>
-        </Link>
-        <Button
-          type="button"
-          size="icon"
-          className="sign-out"
-          aria-label="Sair da conta"
-          title="Sair da conta"
-          disabled={state === "pending"}
-          onClick={() => {
-            signOut().catch(() => setState("error"));
-          }}
-        >
-          <LogOut />
-        </Button>
-      </div>
-    </div>
-  );
-}
-
-type Shortcut = Profile | Preset;
-
-function shortcutDescription(item: Shortcut) {
-  if ("role" in item) {
-    return item.role;
-  }
-
-  return item.paused ? "Em pausa" : describeDays(item.days);
-}
-
-function AgentLinks({ items }: { items: readonly Shortcut[] }) {
-  return items.map((item) => {
-    const { appearance, name } = item;
-    const personal = "id" in item;
-    const target = personal ? { agente: item.id } : { modelo: item.name };
-    const detail = shortcutDescription(item);
-    const style: CSSProperties & { "--fur": string } = { "--fur": appearance.fur };
-
-    return (
-      <Link
-        key={personal ? item.id : name}
-        to="/painel"
-        search={{ aba: "agentes", ...target }}
-        className="shortcut"
-        style={style}
-        title={name}
-        aria-label={personal ? name : `Modelo ${name}`}
-      >
-        <AgentPortrait look={appearance} video={name === "VSL"} />
-        <span className="nav-label">
-          <strong>{name}</strong>
-          <span>{detail}</span>
-        </span>
-      </Link>
-    );
-  });
-}
-
-function AgentGroup({
-  items,
-  title,
-  icon: Icon,
-  expanded = true,
-}: {
-  items: readonly Shortcut[];
-  title: string;
-  icon: typeof Bot;
-  expanded?: boolean;
-}) {
-  if (items.length === 0) {
-    return null;
-  }
-
-  return (
-    <Collapsible defaultOpen={expanded}>
-      <CollapsibleTrigger className="nav-item">
-        <Icon />
-        <span className="nav-label">{title}</span>
-        <ChevronRight />
-      </CollapsibleTrigger>
-      <CollapsibleContent className="agent-branch">
-        <AgentLinks items={items} />
-      </CollapsibleContent>
-    </Collapsible>
-  );
-}
-
-function AdminLinks({ page }: { page: (key: MenuSection) => React.ReactNode }) {
-  return (
-    <div className="nav-group">
-      <h2>Administração</h2>
-      {page("admin")}
-      {page("usuarios")}
-      {page("execucoes")}
-      {page("auditoria")}
-    </div>
-  );
-}
-
-function PageLinks({ account, section }: NavProps) {
+function PageLinks({ account, section, search }: NavProps & { search?: () => void }) {
   const { agente, criar, modelo } = useSearch({ from: "/painel" });
-  const inside = agente !== undefined || criar !== undefined || modelo !== undefined;
-
-  function page(key: MenuSection) {
-    const { label, icon: Icon } = pages[key];
-    const current = section === key && (key !== "agentes" || !inside);
-
-    return (
-      <Link
-        {...panelTarget(key)}
-        aria-haspopup={key === "configuracoes" ? "dialog" : undefined}
-        className="nav-item"
-        title={label}
-        activeOptions={{ exact: true, includeSearch: true }}
-        aria-current={current ? "page" : undefined}
-        aria-label={label}
-      >
-        <Icon />
-        <span className="nav-label">{label}</span>
-      </Link>
-    );
-  }
+  const listed = agente === undefined && criar === undefined && modelo === undefined;
 
   return (
     <nav aria-label="Principal" className="nav-pages">
-      {page("inicio")}
-      {page("agentes")}
-      {account.isAdmin && page("assistente")}
-      <div className="nav-group">
-        <h2>Área de trabalho</h2>
-        <AgentGroup
-          key={`agents-${agente ?? modelo ?? "all"}`}
-          expanded={modelo === undefined}
-          title="Meus atalhos"
-          icon={Bot}
-          items={account.agents}
-        />
-        {account.agents.length < MAX_AGENTS && (
-          <AgentGroup
-            key={`models-${modelo ?? "all"}`}
-            expanded={modelo !== undefined || account.agents.length === 0}
-            title="Modelos de agentes"
-            icon={Bots}
-            items={presets}
+      <PageLink page="inicio" current={section === "inicio"} />
+      {search !== undefined && (
+        <Button
+          type="button"
+          className="nav-item"
+          title="Buscar no painel (Ctrl K)"
+          aria-haspopup="dialog"
+          aria-keyshortcuts="Control+k Meta+k"
+          onClick={search}
+        >
+          <Search />
+          <span className="nav-label">Buscar</span>
+        </Button>
+      )}
+      {account.isAdmin && <PageLink page="assistente" current={section === "assistente"} />}
+      <AgentMenu agents={account.agents}>
+        {({ inside, folded }) => (
+          <PageLink
+            page="agentes"
+            current={section === "agentes" && (listed || (inside && folded))}
+            inside={section === "agentes"}
           />
         )}
-      </div>
-      {account.isAdmin && <AdminLinks page={page} />}
-      <div className="nav-group">
-        <h2>Conta</h2>
-        <Link {...panelTarget("seguranca")} className="nav-item" aria-haspopup="dialog">
-          <KeyRound /> Segurança
-        </Link>
-        {page("configuracoes")}
-      </div>
+      </AgentMenu>
+      {account.isAdmin && (
+        <div className="nav-group">
+          <h2>Administração</h2>
+          {adminPages.map((page) => (
+            <PageLink key={page} page={page} current={section === page} />
+          ))}
+        </div>
+      )}
     </nav>
   );
 }
 
 function Brand() {
   return (
-    <div className="workspace-brand">
+    <span className="workspace-brand">
       <span className="workspace-mark" aria-hidden="true" />
       <span className="nav-label">Nelcota Agents</span>
-    </div>
+    </span>
   );
 }
 
-// Closing from the keyboard must not leave the focus inside the hidden menu.
-function useFocusReturn(open: boolean) {
-  const toggle = useRef<HTMLButtonElement>(null);
-  const pagesPanel = useRef<HTMLDivElement>(null);
+function MenuToggle() {
+  const { open, toggleSidebar } = useSidebar();
+  const label = open ? "Recolher menu" : "Expandir menu";
 
-  useLayoutEffect(() => {
-    if (!open && pagesPanel.current?.contains(document.activeElement) === true) {
-      toggle.current?.focus();
-    }
-  }, [open]);
-
-  return { toggle, pagesPanel };
+  return (
+    <Button
+      type="button"
+      size="icon"
+      className="toggle-nav"
+      aria-label={label}
+      title={label}
+      aria-expanded={open}
+      aria-controls="panel-pages"
+      aria-keyshortcuts="Control+b Meta+b"
+      onClick={toggleSidebar}
+    >
+      <PanelToggle />
+    </Button>
+  );
 }
 
 export function Sidebar({ account, section }: NavProps) {
-  const { open, state, isMobile, toggleSidebar } = useSidebar();
-  const { modelo } = useSearch({ from: "/painel" });
-  const showModels =
-    account.agents.length < MAX_AGENTS && (account.agents.length === 0 || modelo !== undefined);
-  const { toggle, pagesPanel } = useFocusReturn(open);
-  const label = open ? "Recolher menu" : "Expandir menu";
+  const { state } = useSidebar();
+  const [finding, setFinding] = useState(false);
 
   return (
     <aside className="sidebar" data-state={state}>
       <Drawer account={account} section={section} />
-      <div className="rail">
-        <Button
-          ref={toggle}
-          type="button"
-          size="icon"
-          className="toggle-nav"
-          aria-label={label}
-          title={label}
-          aria-expanded={open}
-          aria-controls="panel-pages"
-          aria-keyshortcuts="Control+b Meta+b"
-          onClick={toggleSidebar}
-        >
-          <PanelToggle />
-        </Button>
-        {!isMobile && (
-          <nav className="rail-agents" aria-label="Atalhos de agentes">
-            <AgentLinks items={showModels ? presets : account.agents} />
-          </nav>
-        )}
-        <Finder isAdmin={account.isAdmin} />
-        <Popover>
-          <PopoverTrigger
-            className="icon-action"
-            title={displayName(account)}
-            aria-label="Minha conta"
-          >
-            <Avatar account={account} />
-          </PopoverTrigger>
-          <PopoverContent
-            side="right"
-            align="end"
-            className="panel-dialog rail-account"
-            aria-label="Minha conta"
-          >
-            <AccountRow account={account} />
-          </PopoverContent>
-        </Popover>
-      </div>
-      <div id="panel-pages" ref={pagesPanel} inert={!open}>
-        <Brand />
-        <PageLinks account={account} section={section} />
+      <Finder isAdmin={account.isAdmin} open={finding} setOpen={setFinding} />
+      <div id="panel-pages">
+        <div className="nav-top">
+          <Brand />
+          <MenuToggle />
+        </div>
+        <PageLinks account={account} section={section} search={() => setFinding(true)} />
+        <div className="nav-foot">
+          <AccountMenu account={account} />
+        </div>
       </div>
     </aside>
   );
@@ -361,14 +173,16 @@ function Drawer({ account, section }: NavProps) {
           }
         }}
         onClick={(event) => {
-          if (event.target instanceof Element && event.target.closest("a") !== null) {
+          // The choices of "Novo agente" are not links, but they also change the page.
+          const target = event.target instanceof Element ? event.target : null;
+          if (target?.closest('a, [role="menuitem"]') != null) {
             navigating.current = true;
             setOpen(false);
           }
         }}
       >
         <SheetTitle className="visually-hidden">Menu principal</SheetTitle>
-        <div className="nav-band">
+        <div className="nav-top">
           <Brand />
           <SheetClose className="icon-action" aria-label="Fechar menu">
             <X />

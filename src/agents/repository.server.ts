@@ -1,4 +1,4 @@
-import { and, desc, eq, getTableColumns, sql } from "drizzle-orm";
+import { and, desc, eq, getTableColumns, gt, sql } from "drizzle-orm";
 
 import type { Database } from "../database/client.server";
 import { agents, executions } from "../database/schema/agents";
@@ -20,6 +20,14 @@ export const missing = { ok: false, error: "Agente não encontrado." } as const;
 
 export function owned(owner: string, id: string) {
   return and(eq(agents.ownerId, owner), eq(agents.id, id));
+}
+
+export function runningIn(id: string) {
+  return and(
+    eq(executions.agentId, id),
+    eq(executions.status, "running"),
+    gt(executions.started, new Date(Date.now() - RUN_EXPIRY_MS)),
+  );
 }
 
 // Resolve local wall time in PostgreSQL, including weekends and month boundaries.
@@ -63,7 +71,27 @@ export async function listAgents(db: Database, owner: string): Promise<Profile[]
     paused: row.paused,
     nextAt: row.nextAt?.toISOString() ?? null,
     failed: row.failed,
+    model: row.model,
   }));
+}
+
+// Holding the account row keeps two requests from passing the limit together.
+export async function addAgent(
+  tx: Tx,
+  owner: string,
+  values: Definition & { model?: string },
+): Promise<Reply> {
+  await tx.select({ id: user.id }).from(user).where(eq(user.id, owner)).for("update");
+  if ((await tx.$count(agents, eq(agents.ownerId, owner))) >= MAX_AGENTS) {
+    return { ok: false, error: `Você já tem ${MAX_AGENTS} agentes.` };
+  }
+
+  const [added] = await tx
+    .insert(agents)
+    .values({ ...values, ownerId: owner, nextAt: nextTime(values) })
+    .returning({ id: agents.id });
+
+  return added === undefined ? missing : { ok: true, id: added.id };
 }
 
 export async function saveAgent(
@@ -92,20 +120,7 @@ export async function saveAgent(
       return { ok: true, id };
     }
 
-    await tx.select({ id: user.id }).from(user).where(eq(user.id, owner)).for("update");
-    if ((await tx.$count(agents, eq(agents.ownerId, owner))) >= MAX_AGENTS) {
-      return { ok: false, error: `Você já tem ${MAX_AGENTS} agentes.` };
-    }
-
-    const [added] = await tx
-      .insert(agents)
-      .values({ ...values, ownerId: owner, nextAt: nextTime(values) })
-      .returning({ id: agents.id });
-    if (added === undefined) {
-      return missing;
-    }
-
-    return { ok: true, id: added.id };
+    return addAgent(tx, owner, values);
   });
 }
 
@@ -130,6 +145,21 @@ export async function changeSchedule(
   });
 }
 
+type Run = typeof executions.$inferSelect;
+
+export function toResult({ id, prompt, scheduled, status, started, output }: Run): Result {
+  const expired = status === "running" && Date.now() - started.getTime() > RUN_EXPIRY_MS;
+
+  return {
+    id,
+    prompt,
+    scheduled,
+    started: started.toISOString(),
+    status: expired ? "failed" : status,
+    output: expired ? "Execução interrompida. Tente novamente." : output,
+  };
+}
+
 export async function history(db: Database, owner: string, id: string): Promise<Reply> {
   const [agent] = await db.select({ nextAt: agents.nextAt }).from(agents).where(owned(owner, id));
   if (agent === undefined) {
@@ -142,23 +172,11 @@ export async function history(db: Database, owner: string, id: string): Promise<
     .where(eq(executions.agentId, id))
     .orderBy(desc(executions.started))
     .limit(20);
-  const results = rows.map(({ id: runId, prompt, scheduled, status, started, output }): Result => {
-    const expired = status === "running" && Date.now() - started.getTime() > RUN_EXPIRY_MS;
-
-    return {
-      id: runId,
-      prompt,
-      scheduled,
-      started: started.toISOString(),
-      status: expired ? "failed" : status,
-      output: expired ? "Execução interrompida. Tente novamente." : output,
-    };
-  });
 
   return {
     ok: true,
     id,
-    results,
+    results: rows.map(toResult),
     available: await remaining(db, owner),
     nextAt: agent.nextAt?.toISOString() ?? null,
   };

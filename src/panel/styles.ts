@@ -4,6 +4,7 @@ import users from "../admin/users.css?url";
 import agents from "../agents/agents.css?url";
 import cast from "../agents/cast/cast.css?url";
 import scenes from "../agents/cast/scenes/scenes.css?url";
+import chat from "../agents/chat/chat.css?url";
 import clock from "../agents/editor/clock.css?url";
 import editor from "../agents/editor/editor.css?url";
 import studio from "../agents/flower/studio.css?url";
@@ -27,6 +28,7 @@ export const panelStyles = [
   dashboard,
   assistant,
   voice,
+  chat,
   settings,
   users,
   reports,

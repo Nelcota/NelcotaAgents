@@ -12,29 +12,13 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   #panel-pages {
-    transition:
-      width var(--sidebar-time) var(--ease-in-out),
-      border-width 0s,
-      visibility 0s;
+    transition: width var(--sidebar-time) var(--ease-in-out);
   }
-  .sidebar[data-state="collapsed"] #panel-pages {
-    transition-delay: 0s, var(--sidebar-time), var(--sidebar-time);
+  #panel-pages :is(.nav-label, h2, .workspace-mark) {
+    transition: opacity 160ms ease 60ms;
   }
-  #panel-pages > * {
-    transition:
-      opacity 160ms ease 100ms,
-      translate var(--sidebar-time) var(--ease-in-out);
-  }
-  .sidebar[data-state="collapsed"] #panel-pages > * {
-    transition-duration: 140ms, var(--sidebar-time);
+  .sidebar[data-state="collapsed"] #panel-pages :is(.nav-label, h2, .workspace-mark) {
     transition-delay: 0s;
-  }
-  /* Someone tabbing in right after opening must see where the focus is. */
-  #panel-pages:focus-within > * {
-    transition: none;
-  }
-  .workspace > :is(.crumbs, .panel-body) {
-    transition: border-radius var(--sidebar-time) var(--ease-in-out);
   }
   .toggle-nav .glyph [data-move] {
     transition: transform var(--sidebar-time) var(--ease-in-out);
@@ -48,9 +32,8 @@
     overflow: hidden;
     animation: fold 160ms var(--ease-out);
   }
-  .nav-item[data-slot="collapsible-trigger"] .glyph:last-child,
-  .ag-result button svg {
-    transition: transform 180ms var(--ease-out);
+  .nav-fold .glyph {
+    transition: rotate 180ms var(--ease-out);
   }
 
   .floating[data-state="open"] {

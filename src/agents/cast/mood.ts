@@ -46,19 +46,3 @@ export const lines: Partial<Record<Mood, readonly [title: string, subtitle: stri
   paused: ["Tirei um cochilo.", "A rotina está em pausa."],
   tired: ["Fiquei sem bateria.", "Volto à meia-noite."],
 };
-
-export type Started = { id: string; heard: boolean };
-
-// Follow the exact record: a scheduled run can finish at the same moment.
-export function followRun(started: Started | undefined, results: Result[] | undefined) {
-  if (started === undefined) {
-    return { outcome: undefined, reaction: undefined, waiting: false };
-  }
-
-  const outcome = results?.find((result) => result.id === started.id);
-  if (outcome === undefined || outcome.status === "running") {
-    return { outcome: undefined, reaction: undefined, waiting: true };
-  }
-
-  return { outcome, reaction: started.heard ? undefined : outcome.status, waiting: false };
-}
