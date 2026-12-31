@@ -37,7 +37,7 @@ export function openSession({ level, show, fail, stop }: Options) {
   let limit: ReturnType<typeof setTimeout> | undefined;
 
   async function open() {
-    const opened = await openMicrophone();
+    const opened = await openMicrophone(signal);
     if (signal.aborted) {
       await opened.close();
 
@@ -76,7 +76,6 @@ export function openSession({ level, show, fail, stop }: Options) {
   function cancel() {
     clearTimeout(limit);
     control.abort();
-    microphone?.close().catch(reportError);
   }
 
   return { open, finish, cancel };

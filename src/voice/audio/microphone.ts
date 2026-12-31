@@ -2,23 +2,36 @@ import { SAMPLE_RATE } from "../model";
 import worklet from "./capture.worklet.ts?worker&url";
 import { encodeWav } from "./wav";
 
-export async function openMicrophone() {
+export async function openMicrophone(canceled: AbortSignal) {
   const stream = await navigator.mediaDevices.getUserMedia({
     audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true },
   });
   let context: AudioContext | undefined;
+  let closing: Promise<void> | undefined;
 
-  async function close() {
+  async function release() {
     for (const track of stream.getTracks()) {
       track.stop();
     }
 
-    if (context !== undefined && context.state !== "closed") {
-      await context.close();
-    }
+    await context?.close();
   }
 
+  function close() {
+    closing ??= release();
+
+    return closing;
+  }
+
+  // The sound engine can take long to start, and whoever gives up must not wait for it.
+  const abandon = () => {
+    close().catch(reportError);
+  };
+
+  canceled.addEventListener("abort", abandon, { once: true });
+
   try {
+    canceled.throwIfAborted();
     context = new AudioContext();
     await context.audioWorklet.addModule(worklet);
     await context.resume();
