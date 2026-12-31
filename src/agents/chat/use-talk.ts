@@ -192,7 +192,7 @@ function useSending({ id, begin, written, talk, arrivedRun }: Target) {
     setSending(undefined);
   }
 
-  return { draft, setDraft, sending, fresh, setFresh, deliver };
+  return { draft, setDraft, sending, fresh, setFresh, deliver, settle };
 }
 
 export function useTalk({ id, model, begin, available, written }: Options) {
@@ -222,8 +222,14 @@ export function useTalk({ id, model, begin, available, written }: Options) {
     }
 
     setRenewing(true);
-    talk.receive(await ask({ action: "renew", id }));
+    const reply = await ask({ action: "renew", id });
+    talk.receive(reply);
     message.setFresh(undefined);
+    // The same text is a new message here. With the old ID, its answer would stay in the past.
+    if (reply.ok) {
+      message.settle();
+    }
+
     setRenewing(false);
   }
 

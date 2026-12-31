@@ -83,11 +83,6 @@
 .flower-pieces button {
   background: var(--raised);
 }
-.ag-profile .mascot {
-  max-width: 170px;
-  width: 100%;
-  height: auto;
-}
 .toy-dye circle {
   stroke: var(--tag);
   stroke-width: 1px;
