@@ -16,13 +16,18 @@ export type Submission =
 
 export type Mode = Submission["mode"];
 export type Problem = {
-  field: "email" | "password" | "confirm" | "general" | "token";
+  field: "email" | "password" | "confirm" | "general" | "token" | "confirmation";
   message: string;
 };
 export type AccessProblem = Problem | null;
 export const invalidLink: Problem = {
   field: "token",
   message: "Este link é inválido ou já expirou.",
+};
+
+export const unconfirmed: Problem = {
+  field: "confirmation",
+  message: "Falta confirmar seu e-mail para entrar.",
 };
 
 function invalidEmail(values: FormData): Problem {
@@ -48,7 +53,11 @@ function invalidPassword(values: FormData): Problem {
     return { field: "password", message: "A senha não pode ter só espaços." };
   }
 
-  return { field: "password", message: `Use de ${MIN_PASSWORD} a ${MAX_PASSWORD} caracteres.` };
+  if (password.length > MAX_PASSWORD) {
+    return { field: "password", message: `Use no máximo ${MAX_PASSWORD} caracteres.` };
+  }
+
+  return { field: "password", message: `Use pelo menos ${MIN_PASSWORD} caracteres.` };
 }
 
 function prepareReset(values: FormData, token: string): Submission | Problem {

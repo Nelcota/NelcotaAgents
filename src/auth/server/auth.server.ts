@@ -1,24 +1,26 @@
 import { drizzleAdapter } from "@better-auth/drizzle-adapter";
-import { betterAuth } from "better-auth";
+import { betterAuth, type BetterAuthOptions } from "better-auth";
 import { admin } from "better-auth/plugins/admin";
 import { tanstackStartCookies } from "better-auth/tanstack-start";
 
 import type { Database } from "../../database/client.server";
-import { MAX_PASSWORD, MIN_PASSWORD, RESET_MINUTES } from "../credentials";
+import { CONFIRMATION_MINUTES, MAX_PASSWORD, MIN_PASSWORD, RESET_MINUTES } from "../credentials";
 import {
   authBasePath,
   clientIpHeader,
   requestLimits,
   validateSubmission,
 } from "./endpoints.server";
+import { emailLinks } from "./links.server";
 
-export type DeliverReset = (message: { to: string; url: string }) => Promise<void>;
+export type Message = { kind: "reset" | "confirmation" | "existing"; to: string; url: string };
+export type Deliver = (message: Message) => Promise<void>;
 
 type AuthOptions = {
   database: Database;
   baseURL: string;
   secret: string;
-  deliver: DeliverReset;
+  deliver: Deliver;
 };
 
 // Drizzle errors can include the full query and its bound parameters.
@@ -41,6 +43,28 @@ function logAuthEvent(level: string, message: string) {
   console.warn(event);
 }
 
+function linkTo(path: string, baseURL: string, token: string) {
+  const link = new URL(path, baseURL);
+  link.hash = token;
+
+  return link.href;
+}
+
+type SignUpAnswer = NonNullable<
+  NonNullable<BetterAuthOptions["emailAndPassword"]>["customSyntheticUser"]
+>;
+
+// Without the fields of the admin plugin, the answer would reveal that the account exists.
+const pretendNewUser: SignUpAnswer = ({ coreFields, additionalFields, id }) => ({
+  ...coreFields,
+  role: "user",
+  banned: false,
+  banReason: null,
+  banExpires: null,
+  ...additionalFields,
+  id,
+});
+
 export function createAuth({ database, baseURL, secret, deliver }: AuthOptions) {
   return betterAuth({
     appName: "Nelcota Agents",
@@ -52,24 +76,39 @@ export function createAuth({ database, baseURL, secret, deliver }: AuthOptions) 
     verification: { storeIdentifier: "hashed" },
     emailAndPassword: {
       enabled: true,
-      requireEmailVerification: false,
-      autoSignIn: true,
+      requireEmailVerification: true,
+      autoSignIn: false,
+      customSyntheticUser: pretendNewUser,
+      // The screen answers the same for new and known addresses, so only the owner learns this.
+      onExistingUserSignUp: ({ user }) =>
+        deliver({ kind: "existing", to: user.email, url: baseURL }),
       minPasswordLength: MIN_PASSWORD,
       maxPasswordLength: MAX_PASSWORD,
       resetPasswordTokenExpiresIn: RESET_MINUTES * 60,
       revokeSessionsOnPasswordReset: true,
-      sendResetPassword: ({ user, token }) => {
-        const link = new URL("/redefinir-senha", baseURL);
-        link.hash = token;
-
-        return deliver({ to: user.email, url: link.href });
-      },
+      sendResetPassword: ({ user, token }) =>
+        deliver({
+          kind: "reset",
+          to: user.email,
+          url: linkTo("/redefinir-senha", baseURL, token),
+        }),
       password: {
         hash: (password) => Bun.password.hash(password, "argon2id"),
         verify: ({ password, hash }) => Bun.password.verify(password, hash, "argon2id"),
       },
     },
-    emailVerification: { sendOnSignUp: false, sendOnSignIn: false },
+    emailVerification: {
+      sendOnSignUp: true,
+      sendOnSignIn: true,
+      autoSignInAfterVerification: false,
+      expiresIn: CONFIRMATION_MINUTES * 60,
+      sendVerificationEmail: ({ user, token }) =>
+        deliver({
+          kind: "confirmation",
+          to: user.email,
+          url: linkTo("/confirmar-email", baseURL, token),
+        }),
+    },
     advanced: {
       backgroundTasks: {
         handler(task) {
@@ -83,6 +122,6 @@ export function createAuth({ database, baseURL, secret, deliver }: AuthOptions) 
     },
     rateLimit: { enabled: true, customRules: requestLimits },
     hooks: { before: validateSubmission },
-    plugins: [admin(), tanstackStartCookies()],
+    plugins: [admin(), emailLinks, tanstackStartCookies()],
   });
 }

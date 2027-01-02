@@ -5,7 +5,7 @@ import { Field, FieldLabel } from "@/components/ui/field";
 import { InputGroup, InputGroupInput } from "@/components/ui/input-group";
 
 import { Eye, EyeOff, LockKeyhole, Mail } from "../../icons/people";
-import { MAX_EMAIL, MAX_PASSWORD, MIN_PASSWORD } from "../credentials";
+import { MAX_EMAIL, MIN_PASSWORD } from "../credentials";
 import type { AccessProblem, Mode } from "./submission";
 
 function EmailField({ problem }: { problem: AccessProblem }) {
@@ -58,7 +58,7 @@ function passwordLabels(mode: Mode, confirm: boolean) {
   return {
     id: "password",
     label: mode === "reset" ? "Nova senha" : "Senha",
-    hint: mode === "login" ? "Digite sua senha" : `${MIN_PASSWORD} a ${MAX_PASSWORD} caracteres`,
+    hint: mode === "login" ? "Digite sua senha" : `Mínimo de ${MIN_PASSWORD} caracteres`,
     target: "senha",
   };
 }
@@ -88,7 +88,6 @@ function PasswordField({
           autoComplete={current ? "current-password" : "new-password"}
           placeholder={hint}
           minLength={MIN_PASSWORD}
-          maxLength={MAX_PASSWORD}
           aria-invalid={passwordError}
           aria-describedby={passwordError ? `${id}-error` : undefined}
           autoCapitalize="none"

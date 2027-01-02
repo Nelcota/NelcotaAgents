@@ -2,64 +2,31 @@ import { afterEach, beforeEach, expect, test } from "bun:test";
 
 import type { Database } from "../../database/client.server";
 import * as tables from "../../database/schema/auth";
-import { createTestDatabase } from "../../database/test-database";
-import { createAuth } from "./auth.server";
+import { account, baseURL, getCookie, openAuth } from "./auth-sample";
 import { readPanel } from "./panel.server";
 
-const baseURL = "http://localhost:3000";
-const account = { name: "Tester", email: "test@example.com", password: "A test password" };
-let address = 0;
-let fixture: Awaited<ReturnType<typeof createTestDatabase>> | undefined;
+let access: Awaited<ReturnType<typeof openAuth>>;
 let database: Database;
-let auth: ReturnType<typeof createAuth>;
-let deliveries: { to: string; url: string }[];
+let auth: (typeof access)["auth"];
+let deliveries: (typeof access)["deliveries"];
+let post: (typeof access)["post"];
+let session: (typeof access)["session"];
+let register: (typeof access)["register"];
 
 beforeEach(async () => {
-  deliveries = [];
-  address += 1;
-  fixture = await createTestDatabase();
-  database = fixture.database;
-  auth = createAuth({
-    database,
-    baseURL,
-    secret: crypto.randomUUID(),
-    deliver: ({ to, url }) => {
-      deliveries.push({ to, url });
-
-      return Promise.resolve();
-    },
-  });
+  access = await openAuth();
+  ({ database, auth, deliveries, post, session, register } = access);
 });
 
 afterEach(async () => {
-  await fixture?.close();
-  fixture = undefined;
+  await access.close();
 });
-
-function post(path: string, body: unknown, cookie = "", origin = baseURL) {
-  return auth.handler(
-    new Request(`${baseURL}/api/auth/${path}`, {
-      method: "POST",
-      headers: {
-        origin,
-        cookie,
-        "x-client-ip": `192.0.2.${address}`,
-        "content-type": "application/json",
-      },
-      body: JSON.stringify(body),
-    }),
-  );
-}
-
-function session(cookie: string) {
-  return auth.api.getSession({ headers: new Headers({ cookie }) });
-}
 
 test("the panel requires a session and only exposes the current user's safe device details", async () => {
   expect(await readPanel(auth, new Headers(), database)).toBeNull();
   expect((await post("update-user", { name: "Visitor" })).status).toBe(401);
-  const cookie = getCookie(await post("sign-up/email", account));
-  const other = getCookie(await post("sign-up/email", { ...account, email: "other@example.org" }));
+  const cookie = await register();
+  const other = await register({ ...account, email: "other@example.org" });
   expect((await post("update-user", { name: " Ana " }, cookie)).ok).toBe(true);
   expect((await post("update-user", { name: " ", image: "x" }, cookie)).status).toBe(400);
   expect((await post("update-user", { name: "Ana", email: "x@example.org" }, cookie)).status).toBe(
@@ -75,9 +42,9 @@ test("the panel requires a session and only exposes the current user's safe devi
 });
 
 test("closing other sessions leaves this device and other accounts connected", async () => {
-  const first = getCookie(await post("sign-up/email", account));
+  const first = await register();
   const second = getCookie(await post("sign-in/email", account));
-  const other = getCookie(await post("sign-up/email", { ...account, email: "other@example.org" }));
+  const other = await register({ ...account, email: "other@example.org" });
   expect((await readPanel(auth, new Headers({ cookie: first }), database))?.sessions).toHaveLength(
     2,
   );
@@ -88,7 +55,7 @@ test("closing other sessions leaves this device and other accounts connected", a
 });
 
 test("changing a password needs the current password and replaces the other sessions", async () => {
-  const cookie = getCookie(await post("sign-up/email", account));
+  const cookie = await register();
   const other = getCookie(await post("sign-in/email", account));
   const change = {
     currentPassword: account.password,
@@ -108,25 +75,8 @@ test("changing a password needs the current password and replaces the other sess
   expect((await post("sign-in/email", account)).status).toBe(401);
 });
 
-function getCookie(response: Response) {
-  const cookie = response.headers.getSetCookie().find((value) => value.includes("session_token="));
-
-  if (cookie === undefined) {
-    throw new Error("Expected a session cookie");
-  }
-
-  expect(cookie).toMatch(/HttpOnly/i);
-  expect(cookie).toMatch(/SameSite=Lax/i);
-
-  return cookie.split(";")[0] ?? "";
-}
-
-test("registration signs in immediately without verifying the email", async () => {
-  const response = await post("sign-up/email", account);
-  expect(response.status).toBe(200);
-  const current = await session(getCookie(response));
-  expect(current?.user.email).toBe(account.email);
-  expect(current?.user.emailVerified).toBe(false);
+test("registration stores the password with Argon2id", async () => {
+  await post("sign-up/email", account);
   const [row] = await database
     .select({ password: tables.account.password })
     .from(tables.account)
@@ -134,7 +84,7 @@ test("registration signs in immediately without verifying the email", async () =
   expect(row?.password).toMatch(/^\$argon2id\$/);
 });
 
-test("existing credential records retain their identity and password after migration", async () => {
+test("an account from before the confirmation keeps its identity and confirms at the next sign-in", async () => {
   const id = "existing-user";
   const createdAt = new Date("2025-10-02T10:03:07.059Z");
   const password = await Bun.password.hash(account.password, "argon2id");
@@ -155,18 +105,16 @@ test("existing credential records retain their identity and password after migra
     updatedAt: createdAt,
   });
 
-  const response = await post("sign-in/email", {
-    email: account.email,
-    password: account.password,
-  });
-  const current = await session(getCookie(response));
+  expect((await post("sign-in/email", account)).status).toBe(403);
+  await access.confirm();
+  const current = await session(getCookie(await post("sign-in/email", account)));
   expect(current?.user.id).toBe(id);
   expect(current?.user.createdAt).toEqual(createdAt);
   expect(await database.$count(tables.account)).toBe(1);
 });
 
 test("sign-out invalidates the cookie and password alone restores access", async () => {
-  const cookie = getCookie(await post("sign-up/email", account));
+  const cookie = await register();
   expect((await post("sign-out", {}, cookie)).status).toBe(200);
   expect(await session(cookie)).toBeNull();
   const login = await post("sign-in/email", { email: account.email, password: account.password });
@@ -174,14 +122,15 @@ test("sign-out invalidates the cookie and password alone restores access", async
 });
 
 test("another user's password cannot grant access and a new sign-up cannot replace an account", async () => {
-  const cookie = getCookie(await post("sign-up/email", account));
+  const cookie = await register();
   const second = { ...account, email: "second@example.org", password: "Different secret" };
-  const other = getCookie(await post("sign-up/email", second));
+  const other = await register(second);
   expect((await session(other))?.user.email).toBe(second.email);
   expect((await session(cookie))?.user.email).toBe(account.email);
   const invalid = { ...account, password: second.password };
-  expect((await post("sign-up/email", invalid)).ok).toBe(false);
+  expect((await post("sign-up/email", invalid)).headers.getSetCookie()).toHaveLength(0);
   expect((await post("sign-in/email", invalid)).status).toBe(401);
+  expect(await database.$count(tables.user)).toBe(2);
   expect(await session("")).toBeNull();
   expect(await session(cookie + "x")).toBeNull();
 });
@@ -208,12 +157,8 @@ test.each([8, 128])("accepts a password at the %i character boundary", async (le
   expect((await post("sign-up/email", { ...account, password })).status).toBe(200);
 });
 
-test("sign-up and login use browser session cookies when persistence is off", async () => {
-  const signup = await post("sign-up/email", { ...account, rememberMe: false });
-  const firstCookie = getCookie(signup);
-  expect(signup.headers.getSetCookie().find((value) => value.startsWith(firstCookie))).not.toMatch(
-    /Max-Age|Expires/i,
-  );
+test("login uses browser session cookies when persistence is off", async () => {
+  await register();
   const login = await post("sign-in/email", { ...account, rememberMe: false });
   const cookie = getCookie(login);
   expect(login.headers.getSetCookie().find((value) => value.startsWith(cookie))).not.toMatch(
@@ -233,22 +178,19 @@ test("registration rejects a missing password", async () => {
 });
 
 test("session cookies are temporary even when the caller omits rememberMe", async () => {
-  const signup = await post("sign-up/email", account);
+  await register();
   const login = await post("sign-in/email", { email: account.email, password: account.password });
+  const cookie = getCookie(login);
+  const header = login.headers.getSetCookie().find((value) => value.startsWith(cookie));
 
-  for (const response of [signup, login]) {
-    const cookie = getCookie(response);
-    const header = response.headers.getSetCookie().find((value) => value.startsWith(cookie));
-
-    expect(header).toBeDefined();
-    expect(header).not.toMatch(/Max-Age|Expires/i);
-  }
+  expect(header).toBeDefined();
+  expect(header).not.toMatch(/Max-Age|Expires/i);
 });
 
 test.each([{ rememberMe: true }, { callbackURL: "/" }, { image: "https://example.org" }])(
   "sign-in rejects session persistence and unsupported request fields %#",
   async (extra) => {
-    await post("sign-up/email", account);
+    await register();
     const login = { email: account.email, password: account.password };
     const response = await post("sign-in/email", { ...login, ...extra });
 
@@ -259,28 +201,24 @@ test.each([{ rememberMe: true }, { callbackURL: "/" }, { image: "https://example
 
 async function requestLink() {
   const response = await post("request-password-reset", { email: account.email });
-  const delivery = deliveries[0];
+  expect(response.status).toBe(200);
 
-  if (!response.ok || delivery === undefined) {
-    throw new Error("Expected a reset email");
-  }
-
-  return new URL(delivery.url);
+  return access.lastLink("reset");
 }
 
 test("the reset request has the same response for unknown and registered addresses", async () => {
   const missing = await post("request-password-reset", { email: account.email });
   expect(missing.status).toBe(200);
   expect(deliveries).toHaveLength(0);
-  await post("sign-up/email", account);
+  await register();
   const known = await post("request-password-reset", { email: account.email });
   expect(known.status).toBe(200);
   expect(await known.text()).toEqual(await missing.text());
-  expect(deliveries.map(({ to }) => to)).toEqual([account.email]);
+  expect(access.lastLink("reset").pathname).toBe("/redefinir-senha");
 });
 
 test("a single-use reset replaces the old password and revokes active sessions", async () => {
-  const cookie = getCookie(await post("sign-up/email", account));
+  const cookie = await register();
   const link = await requestLink();
   expect(link.origin).toBe(baseURL);
   expect(link.pathname).toBe("/redefinir-senha");
@@ -299,7 +237,7 @@ test("a single-use reset replaces the old password and revokes active sessions",
 });
 
 test("expired links cannot change a password", async () => {
-  await post("sign-up/email", account);
+  await register();
   const link = await requestLink();
   await database
     .update(tables.verification)

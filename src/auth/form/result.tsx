@@ -1,0 +1,92 @@
+import type { MouseEventHandler } from "react";
+
+import { Button } from "@/components/ui/button";
+
+import { RESET_MINUTES } from "../credentials";
+import { emailWord, Notice } from "../notice";
+import { Resend } from "./resend";
+
+export type ResultKind = "invalid" | "recover" | "reset" | "register" | "unconfirmed";
+
+type ResultProps = {
+  kind: ResultKind;
+  email: string;
+  request: MouseEventHandler<HTMLButtonElement>;
+};
+
+function BackToLogin() {
+  return (
+    <Button variant="access" asChild>
+      <a href="/">Voltar ao login</a>
+    </Button>
+  );
+}
+
+function RecoverySent({ request }: Pick<ResultProps, "request">) {
+  return (
+    <Notice
+      title="Confira seu e-mail"
+      detail={
+        <>
+          Se houver uma conta com esse {emailWord}, você receberá um link válido por {RESET_MINUTES}{" "}
+          minutos. Confira também a pasta de spam.
+        </>
+      }
+    >
+      <BackToLogin />
+      <p className="switch">
+        <Button type="button" onClick={request}>
+          Tentar outro {emailWord}
+        </Button>
+      </p>
+    </Notice>
+  );
+}
+
+export function Result({ kind, email, request }: ResultProps) {
+  switch (kind) {
+    case "recover":
+      return <RecoverySent request={request} />;
+    case "invalid":
+      return (
+        <Notice
+          title="Link inválido"
+          detail="Este link expirou ou já foi usado. Solicite outro para redefinir sua senha."
+        >
+          <Button type="button" variant="access" onClick={request}>
+            Solicitar novo link
+          </Button>
+        </Notice>
+      );
+    case "reset":
+      return (
+        <Notice title="Senha alterada" detail="Entre na sua conta com a nova senha.">
+          <BackToLogin />
+        </Notice>
+      );
+    case "register":
+      return (
+        <Notice
+          title="Confira seu e-mail"
+          detail={`Enviamos uma mensagem para ${email} com o próximo passo. Confira também a pasta de spam.`}
+        >
+          <BackToLogin />
+          <Resend email={email} />
+        </Notice>
+      );
+    case "unconfirmed":
+      return (
+        <Notice
+          title="Confirme seu e-mail"
+          detail={
+            <>
+              Falta confirmar seu {emailWord} para entrar. Enviamos um novo link para {email}.
+            </>
+          }
+        >
+          <BackToLogin />
+          <Resend email={email} />
+        </Notice>
+      );
+  }
+}

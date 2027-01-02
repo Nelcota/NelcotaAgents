@@ -11,28 +11,48 @@ import {
 
 import { resetToken } from "../credentials";
 import { submitAccess } from "./actions";
+import type { ResultKind } from "./result";
 import { type AccessProblem, type Mode, prepareSubmission } from "./submission";
 
-function recoveryNotice(
+// Signing in and out leave the page instead of ending in a message.
+const endings: Record<Mode, ResultKind | null> = {
+  recover: "recover",
+  reset: "reset",
+  register: "register",
+  login: null,
+  account: null,
+};
+
+function resultOf(
   mode: Mode,
   token: string,
   problem: AccessProblem,
   success: boolean,
-): "invalid" | "recover" | "reset" | null {
-  if (mode === "reset" && (problem?.field === "token" || !resetToken.safeParse(token).success)) {
+): ResultKind | null {
+  if (mode === "reset" && !resetToken.safeParse(token).success) {
     return "invalid";
   }
 
-  if (success && (mode === "recover" || mode === "reset")) {
-    return mode;
+  switch (problem?.field) {
+    case "token":
+      return "invalid";
+    case "confirmation":
+      return "unconfirmed";
+    default:
+      return success ? endings[mode] : null;
   }
-
-  return null;
 }
 
-function useFormFocus(panel: Mode | "notice", problem: AccessProblem) {
+function useFormFocus(panel: Mode | "result", problem: AccessProblem) {
   const form = useRef<HTMLFormElement>(null);
   const previous = useRef(panel);
+
+  // This form replaces the link check, so the focus has to follow it.
+  useEffect(() => {
+    if (previous.current === "reset") {
+      document.getElementById("title")?.focus({ preventScroll: true });
+    }
+  }, []);
 
   useLayoutEffect(() => {
     if (previous.current !== panel) {
@@ -42,13 +62,7 @@ function useFormFocus(panel: Mode | "notice", problem: AccessProblem) {
   }, [panel]);
 
   useEffect(() => {
-    if (panel === "notice") {
-      document.getElementById("title")?.focus();
-
-      return;
-    }
-
-    if (problem !== null) {
+    if (panel !== "result" && problem !== null) {
       form.current?.querySelector<HTMLElement>('[aria-invalid="true"], [role="alert"]')?.focus();
     }
   }, [problem, panel]);
@@ -60,11 +74,12 @@ function useSubmission(mode: Mode, token: string) {
   const router = useRouter();
   const hydrated = useHydrated();
   const [state, setState] = useState<AccessProblem | "pending" | "success">(null);
+  const [address, setAddress] = useState("");
   const pending = state === "pending";
   const disabled = !hydrated || pending;
   const success = state === "success";
   const problem = pending || success ? null : state;
-  const notice = hydrated ? recoveryNotice(mode, token, problem, success) : null;
+  const result = hydrated ? resultOf(mode, token, problem, success) : null;
 
   function clear() {
     if (state !== null && !pending) {
@@ -88,6 +103,7 @@ function useSubmission(mode: Mode, token: string) {
     }
 
     setState("pending");
+    setAddress("body" in submission && "email" in submission.body ? submission.body.email : "");
     submitAccess(submission)
       .then(async (issue) => {
         if (issue !== null) {
@@ -96,7 +112,7 @@ function useSubmission(mode: Mode, token: string) {
           return;
         }
 
-        if (mode === "recover" || mode === "reset") {
+        if (endings[mode] !== null) {
           setState("success");
 
           return;
@@ -113,13 +129,13 @@ function useSubmission(mode: Mode, token: string) {
       });
   }
 
-  return { pending, disabled, problem, onSubmit, clear, notice };
+  return { pending, disabled, problem, onSubmit, clear, result, address };
 }
 
 export function useAccess(initial: Mode, token: string) {
   const [mode, setMode] = useState(initial);
   const submission = useSubmission(mode, token);
-  const form = useFormFocus(submission.notice === null ? mode : "notice", submission.problem);
+  const form = useFormFocus(submission.result === null ? mode : "result", submission.problem);
 
   function change(next: Mode, event: MouseEvent<HTMLButtonElement>) {
     if (next === "login" && initial === "reset") {

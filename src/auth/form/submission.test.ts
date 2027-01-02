@@ -45,6 +45,18 @@ test("login identifies the first field requiring correction", () => {
   expect(prepareSubmission("login", values, "")).toMatchObject({ field: "password" });
 });
 
+test("a password outside the limits says only the limit that was missed", () => {
+  const values = formValues();
+  values.set("password", "x".repeat(7));
+  expect(prepareSubmission("register", values, "")).toMatchObject({
+    message: "Use pelo menos 8 caracteres.",
+  });
+  values.set("password", "x".repeat(129));
+  expect(prepareSubmission("register", values, "")).toMatchObject({
+    message: "Use no máximo 128 caracteres.",
+  });
+});
+
 test("reset distinguishes invalid links, passwords and confirmation", () => {
   const values = formValues();
   values.set("password", "short");

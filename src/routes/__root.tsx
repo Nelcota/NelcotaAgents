@@ -1,8 +1,11 @@
 import { createRootRoute, HeadContent, Scripts } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 
+import { LoadFailure, NotFound } from "../errors/page";
+
 import ui from "../../design/ui.css?url";
 import stylesheet from "../auth/access.css?url";
+import errors from "../errors/errors.css?url";
 import icons from "../icons/icons.css?url";
 
 export const Route = createRootRoute({
@@ -20,23 +23,14 @@ export const Route = createRootRoute({
     links: [
       { rel: "stylesheet", href: ui },
       { rel: "stylesheet", href: stylesheet },
+      { rel: "stylesheet", href: errors },
       { rel: "stylesheet", href: icons },
       { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
     ],
   }),
   shellComponent: Document,
-  notFoundComponent: () => (
-    <main className="fallback">
-      <h1>Página não encontrada</h1>
-      <a href="/">Voltar ao início</a>
-    </main>
-  ),
-  errorComponent: () => (
-    <main className="fallback">
-      <h1>Não foi possível abrir sua conta</h1>
-      <a href="/">Tentar novamente</a>
-    </main>
-  ),
+  notFoundComponent: NotFound,
+  errorComponent: LoadFailure,
 });
 
 function Document({ children }: { children: ReactNode }) {

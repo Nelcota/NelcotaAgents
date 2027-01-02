@@ -29,9 +29,11 @@ PostgreSQL 18.7 used the separate `nelcota-agents_postgres-data` volume. When up
 
 ## Accounts
 
-Select **Criar conta** to register with an email and a password of 8–128 characters. Registration is open and signs the user in immediately. Email ownership is unverified. Do not grant access to private organization resources based on the email or its domain alone.
+Select **Criar conta** to register with an email and a password of 8–128 characters. Registration is open and sends a confirmation link valid for 60 minutes. Nobody signs in before opening it. Each sign-in attempt with the right password sends a new link, and **Enviar de novo** asks for another. The screen gives the same answer for a new and a known address; the owner of an existing account receives a message instead. Do not grant access to private organization resources based on the email or its domain alone.
 
-Better Auth manages the browser session cookie and uses Bun's Argon2id implementation. Registration and sign-in issue session cookies even if the caller omits `rememberMe`. The server rejects `rememberMe: true` and unsupported fields. It checks the session before returning the account email. There is no second factor.
+Accounts created before this requirement confirm the address at their next sign-in. Sessions already open keep working. Before releasing, check that Resend delivers messages and that the administrator can read the mailbox of their account, or nobody new can sign in.
+
+Better Auth manages the browser session cookie and uses Bun's Argon2id implementation. Sign-in issues session cookies even if the caller omits `rememberMe`. The server rejects `rememberMe: true` and unsupported fields. It checks the session before returning the account email. There is no second factor.
 
 ### First administrator
 
@@ -39,7 +41,7 @@ Registration assigns the `user` role to every new account. Verify the owner’s 
 
 ### Account dashboard
 
-Sign-in and registration open `/painel`. The server redirects guests to the login screen. The sidebar, breadcrumbs and page search (Ctrl+K or Cmd+K) share the same section list. The browser remembers the desktop sidebar width through the `nelcota_menu` preference cookie.
+Sign-in opens `/painel`. The server redirects guests to the login screen. The sidebar, breadcrumbs and page search (Ctrl+K or Cmd+K) share the same section list. The browser remembers the desktop sidebar width through the `nelcota_menu` preference cookie.
 
 Users can edit their display name in **Configurações**. The email address is read-only. **Segurança** requires the current password and signs out other sessions after a successful password change. **Sessões** lets users close all other sessions after confirmation. Browser and operating system labels are estimates based on the user agent. Dates use São Paulo time.
 
@@ -47,13 +49,13 @@ Users can edit their display name in **Configurações**. The email address is r
 
 Set `RESEND_API_KEY` in the server environment to a sending-only key restricted to the verified domain `nelcota.com`. Set `RESEND_FROM` to the sender address on that domain. Keep both values in the server environment or the ignored local `.env` file. Restart the server after changing the environment.
 
-Select **Esqueci minha senha** and submit the account email. The response is the same for registered and unknown addresses. Better Auth sends a single-use link valid for 15 minutes to a registered address through Resend. The token travels in the URL fragment and is submitted in the reset request body. Keep link tracking off. A successful reset revokes existing sessions and requires a new login.
+Select **Esqueci minha senha** and submit the account email. The response is the same for registered and unknown addresses. Better Auth sends a single-use link valid for 15 minutes to a registered address through Resend. The token travels in the URL fragment and is submitted in the request body. The page checks it before asking for a password and the server checks it again when saving. Keep link tracking off. A successful reset revokes existing sessions and requires a new login.
 
 Links use `BETTER_AUTH_URL`. A localhost link works only on the computer running the app. Set the public HTTPS origin before sending links to remote users.
 
 ### Directory and access controls
 
-Only administrators can open `/painel?aba=usuarios`. Search matches literal email fragments, ignoring case. Results are paginated in groups of 25. The unconfirmed filter excludes blocked users. Email verification remains optional. Search terms appear in the address bar and may appear in access logs.
+Only administrators can open `/painel?aba=usuarios`. Search matches literal email fragments, ignoring case. Results are paginated in groups of 25. The unconfirmed filter excludes blocked users. The unconfirmed accounts cannot sign in until they open their link. Search terms appear in the address bar and may appear in access logs.
 
 Blocking a user ends their sessions and prevents sign-in until unblocked. Session revocation alone allows sign-in again. Administrators cannot block themselves. The public auth handler does not expose the Better Auth admin routes. The server checks permissions for each directory request and action.
 

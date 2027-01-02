@@ -7,6 +7,7 @@
   --accent: #ecc29a;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-settle: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 ::view-transition-group(access-panel) {
@@ -94,14 +95,29 @@
   letter-spacing: -0.04em;
   margin-bottom: 44px;
 }
-.brand::before {
-  content: "";
+.mark {
   flex: none;
   width: 36px;
   height: 36px;
-  background: var(--text);
-  mask: url("/logo-mark.svg") center / contain no-repeat;
+  fill: currentColor;
+  overflow: visible;
   margin-right: 6px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .mark path {
+    animation: join-mark 900ms 150ms var(--ease-settle) backwards;
+  }
+  .mark-top {
+    --apart: -64px;
+  }
+  .mark-bottom {
+    --apart: 64px;
+  }
+}
+@keyframes join-mark {
+  from {
+    transform: translate(var(--apart), var(--apart));
+  }
 }
 .brand span {
   color: var(--soft);
@@ -323,13 +339,16 @@ button:disabled {
   color: var(--error);
   font-size: var(--tiny-size);
 }
-.fallback {
-  padding: var(--pad);
+.whole-word {
+  white-space: nowrap;
 }
-.fallback a {
-  display: inline-block;
-  margin-top: 24px;
-  color: var(--accent);
+.resend {
+  text-align: center;
+  font-size: var(--tiny-size);
+  color: var(--soft);
+}
+.resend output {
+  display: block;
 }
 @media (max-width: 800px) {
   .access {

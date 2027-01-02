@@ -13,6 +13,9 @@ test.each([
   "sign-out",
   "request-password-reset",
   "reset-password",
+  "check-reset-link",
+  "confirm-email",
+  "send-verification-email",
   "update-user",
   "change-password",
   "revoke-other-sessions",
@@ -28,6 +31,7 @@ test("unknown paths and look-alike prefixes stay outside the auth handler", () =
   expect(isAuthRequest("POST", "/api/auth/admin/ban-user")).toBe(false);
   expect(isAuthRequest("GET", "/api/auth/list-sessions")).toBe(false);
   expect(isAuthRequest("POST", "/api/auth/change-email")).toBe(false);
+  expect(isAuthRequest("GET", "/api/auth/verify-email")).toBe(false);
   expect(isAuthRequest("POST", "/api/auth-extra/sign-in/email")).toBe(false);
   expect(isAuthRequest("POST", "/sign-in/email")).toBe(false);
 });
