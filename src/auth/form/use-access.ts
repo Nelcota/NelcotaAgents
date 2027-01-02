@@ -9,39 +9,9 @@ import {
   useState,
 } from "react";
 
-import { resetToken } from "../credentials";
 import { submitAccess } from "./actions";
-import type { ResultKind } from "./result";
+import { endings, resultOf } from "./outcome";
 import { type AccessProblem, type Mode, prepareSubmission } from "./submission";
-
-// Signing in and out leave the page instead of ending in a message.
-const endings: Record<Mode, ResultKind | null> = {
-  recover: "recover",
-  reset: "reset",
-  register: "register",
-  login: null,
-  account: null,
-};
-
-function resultOf(
-  mode: Mode,
-  token: string,
-  problem: AccessProblem,
-  success: boolean,
-): ResultKind | null {
-  if (mode === "reset" && !resetToken.safeParse(token).success) {
-    return "invalid";
-  }
-
-  switch (problem?.field) {
-    case "token":
-      return "invalid";
-    case "confirmation":
-      return "unconfirmed";
-    default:
-      return success ? endings[mode] : null;
-  }
-}
 
 function useFormFocus(panel: Mode | "result", problem: AccessProblem) {
   const form = useRef<HTMLFormElement>(null);
@@ -49,7 +19,7 @@ function useFormFocus(panel: Mode | "result", problem: AccessProblem) {
 
   // This form replaces the link check, so the focus has to follow it.
   useEffect(() => {
-    if (previous.current === "reset") {
+    if (previous.current === "reset" || previous.current === "confirm") {
       document.getElementById("title")?.focus({ preventScroll: true });
     }
   }, []);
@@ -138,7 +108,7 @@ export function useAccess(initial: Mode, token: string) {
   const form = useFormFocus(submission.result === null ? mode : "result", submission.problem);
 
   function change(next: Mode, event: MouseEvent<HTMLButtonElement>) {
-    if (next === "login" && initial === "reset") {
+    if (next === "login" && (initial === "reset" || initial === "confirm")) {
       window.location.replace("/");
 
       return;
