@@ -16,7 +16,7 @@ const letters = {
   confirmation: {
     subject: "Confirme seu e-mail no Nelcota Agents",
     title: "Confirme seu e-mail",
-    text: `Use o botão abaixo para liberar sua conta. Este link vale por ${CONFIRMATION_MINUTES} minutos.`,
+    text: `Use o botão abaixo e digite a senha que você criou para liberar sua conta. Este link vale por ${CONFIRMATION_MINUTES} minutos.`,
     action: "Confirmar e-mail",
     footer: "Se você não criou esta conta, ignore este e-mail.",
   },

@@ -57,6 +57,20 @@
       "when": 1798651244166,
       "tag": "0007_message_id",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798903436394,
+      "tag": "0008_ai_name",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798905530813,
+      "tag": "0009_attachments",
+      "breakpoints": true
     }
   ]
 }

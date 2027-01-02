@@ -86,3 +86,14 @@
     transform: scale(0.94);
   }
 }
+.voice-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 0 4px 12px;
+  color: var(--soft);
+}
+.voice-notice p {
+  flex: 1 1 100%;
+}

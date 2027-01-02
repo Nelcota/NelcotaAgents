@@ -6,12 +6,13 @@ import { RESET_MINUTES } from "../credentials";
 import { emailWord, Notice } from "../notice";
 import { Resend } from "./resend";
 
-export type ResultKind = "invalid" | "recover" | "reset" | "register" | "unconfirmed";
+export type ResultKind = "invalid" | "recover" | "reset" | "register" | "unconfirmed" | "expired";
 
 type ResultProps = {
   kind: ResultKind;
   email: string;
-  request: MouseEventHandler<HTMLButtonElement>;
+  recover: MouseEventHandler<HTMLButtonElement>;
+  restart: MouseEventHandler<HTMLButtonElement>;
 };
 
 function BackToLogin() {
@@ -22,7 +23,7 @@ function BackToLogin() {
   );
 }
 
-function RecoverySent({ request }: Pick<ResultProps, "request">) {
+function RecoverySent({ recover }: Pick<ResultProps, "recover">) {
   return (
     <Notice
       title="Confira seu e-mail"
@@ -35,27 +36,36 @@ function RecoverySent({ request }: Pick<ResultProps, "request">) {
     >
       <BackToLogin />
       <p className="switch">
-        <Button type="button" onClick={request}>
-          Tentar outro {emailWord}
+        <Button type="button" className="whole-word" onClick={recover}>
+          Tentar outro e-mail
         </Button>
       </p>
     </Notice>
   );
 }
 
-export function Result({ kind, email, request }: ResultProps) {
+export function Result({ kind, email, recover, restart }: ResultProps) {
   switch (kind) {
     case "recover":
-      return <RecoverySent request={request} />;
+      return <RecoverySent recover={recover} />;
     case "invalid":
       return (
         <Notice
           title="Link inválido"
           detail="Este link expirou ou já foi usado. Solicite outro para redefinir sua senha."
         >
-          <Button type="button" variant="access" onClick={request}>
+          <Button type="button" variant="access" onClick={recover}>
             Solicitar novo link
           </Button>
+        </Notice>
+      );
+    case "expired":
+      return (
+        <Notice
+          title="Link inválido"
+          detail="Este link expirou ou foi alterado. Entre na sua conta para receber outro."
+        >
+          <BackToLogin />
         </Notice>
       );
     case "reset":
@@ -71,7 +81,11 @@ export function Result({ kind, email, request }: ResultProps) {
           detail={`Enviamos uma mensagem para ${email} com o próximo passo. Confira também a pasta de spam.`}
         >
           <BackToLogin />
-          <Resend email={email} />
+          <Resend email={email}>
+            <Button type="button" className="whole-word" onClick={restart}>
+              Usar outro e-mail
+            </Button>
+          </Resend>
         </Notice>
       );
     case "unconfirmed":

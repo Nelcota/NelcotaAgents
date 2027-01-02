@@ -1,6 +1,7 @@
 import type { z } from "zod";
 
 import {
+  confirmationRequest,
   credentials,
   MAX_PASSWORD,
   MIN_PASSWORD,
@@ -12,7 +13,8 @@ export type Submission =
   | { mode: "login" | "register"; body: z.output<typeof credentials> }
   | { mode: "account" }
   | { mode: "recover"; body: z.output<typeof recoveryRequest> }
-  | { mode: "reset"; body: z.output<typeof resetRequest> };
+  | { mode: "reset"; body: z.output<typeof resetRequest> }
+  | { mode: "confirm"; body: z.output<typeof confirmationRequest> };
 
 export type Mode = Submission["mode"];
 export type Problem = {
@@ -60,6 +62,16 @@ function invalidPassword(values: FormData): Problem {
   return { field: "password", message: `Use pelo menos ${MIN_PASSWORD} caracteres.` };
 }
 
+function prepareConfirmation(values: FormData, token: string): Submission | Problem {
+  const parsed = confirmationRequest.safeParse({ token, password: values.get("password") });
+
+  if (!parsed.success) {
+    return parsed.error.issues[0]?.path[0] === "token" ? invalidLink : invalidPassword(values);
+  }
+
+  return { mode: "confirm", body: parsed.data };
+}
+
 function prepareReset(values: FormData, token: string): Submission | Problem {
   const parsed = resetRequest.safeParse({ token, newPassword: values.get("password") });
 
@@ -85,6 +97,10 @@ export function prepareSubmission(
 
   if (mode === "reset") {
     return prepareReset(values, token);
+  }
+
+  if (mode === "confirm") {
+    return prepareConfirmation(values, token);
   }
 
   if (mode === "recover") {

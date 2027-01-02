@@ -39,11 +39,32 @@ function EmailField({ problem }: { problem: AccessProblem }) {
   );
 }
 
+// Password managers need the account name to offer the right password.
+export function AccountName({ email }: { email: string }) {
+  return (
+    <input
+      id="account-name"
+      className="visually-hidden"
+      type="email"
+      autoComplete="username"
+      value={email}
+      readOnly
+      tabIndex={-1}
+      aria-hidden="true"
+    />
+  );
+}
+
 type FieldProps = {
   mode: Mode;
   problem: AccessProblem;
   onRecover: MouseEventHandler<HTMLButtonElement>;
 };
+
+// These modes ask for the password the person already has.
+function asksCurrent(mode: Mode) {
+  return mode === "login" || mode === "confirm";
+}
 
 function passwordLabels(mode: Mode, confirm: boolean) {
   if (confirm) {
@@ -58,7 +79,7 @@ function passwordLabels(mode: Mode, confirm: boolean) {
   return {
     id: "password",
     label: mode === "reset" ? "Nova senha" : "Senha",
-    hint: mode === "login" ? "Digite sua senha" : `Mínimo de ${MIN_PASSWORD} caracteres`,
+    hint: asksCurrent(mode) ? "Digite sua senha" : `Mínimo de ${MIN_PASSWORD} caracteres`,
     target: "senha",
   };
 }
@@ -72,7 +93,7 @@ function PasswordField({
   const [visible, setVisible] = useState(false);
   const { id, label, hint, target } = passwordLabels(mode, confirm);
   const passwordError = problem?.field === id;
-  const current = mode === "login";
+  const current = asksCurrent(mode);
   const visibility = visible ? "Ocultar" : "Mostrar";
 
   return (
@@ -125,7 +146,7 @@ function PasswordField({
 export function CredentialsFields(props: FieldProps) {
   return (
     <>
-      {props.mode !== "reset" && <EmailField problem={props.problem} />}
+      {props.mode !== "reset" && props.mode !== "confirm" && <EmailField problem={props.problem} />}
       {props.mode !== "recover" && <PasswordField key={props.mode} {...props} />}
       {props.mode === "reset" && <PasswordField confirm {...props} />}
     </>

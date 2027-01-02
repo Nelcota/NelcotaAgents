@@ -3,11 +3,21 @@ import { getRequestHeaders, setResponseHeader } from "@tanstack/react-start/serv
 
 import { auth, database } from "../auth/server/instance.server";
 import { readTalk, renewTalk } from "./conversation.server";
-import { agentCommand, draft, type Rehearsal, type Reply, talkCommand } from "./model";
+import { stopTalk } from "./live.server";
+import {
+  agentCommand,
+  draft,
+  type News,
+  type Rehearsal,
+  type Reply,
+  type Speech,
+  speech,
+  talkCommand,
+} from "./model";
 import { changeSchedule, history, removeAgent, saveAgent } from "./repository.server";
-import { beginTalk, execute, rehearse } from "./runner.server";
+import { beginTalk, execute, type Listener, rehearse, retryTalk } from "./runner.server";
 
-const unfinished = "Não foi possível concluir a operação. Atualize a página.";
+const unfinished = "Não deu para concluir. Tente de novo.";
 
 async function identify() {
   setResponseHeader("Cache-Control", "private, no-store");
@@ -54,14 +64,72 @@ export const converse = createServerFn({ method: "POST" })
           return await readTalk(database, owner, command.id);
         case "renew":
           return await renewTalk(database, owner, command.id);
-        case "say":
-          return await execute(database, { ...command, owner, scheduled: false });
-        case "begin":
-          return await beginTalk(database, owner, command);
+        case "stop":
+          return await stopTalk(database, { ...command, owner });
       }
     } catch {
       return { ok: false, error: unfinished };
     }
+  });
+
+async function respond(owner: string, command: Speech, listener: Listener): Promise<Reply> {
+  try {
+    switch (command.action) {
+      case "say":
+        return await execute(database, { ...command, owner, scheduled: false, listener });
+      case "retry":
+        return await retryTalk(database, { ...command, owner, listener });
+      case "begin":
+        return await beginTalk(database, owner, { ...command, listener });
+    }
+  } catch {
+    return { ok: false, error: unfinished };
+  }
+}
+
+// Whoever leaves stops listening, but the answer is still finished and saved.
+function broadcast(work: (listener: Listener) => Promise<Reply>) {
+  let listening = true;
+
+  return new ReadableStream<News>({
+    start(controller) {
+      const tell = (news: News) => {
+        if (listening) {
+          controller.enqueue(news);
+        }
+      };
+
+      work({
+        begin: ({ id, runId, started }) =>
+          tell({ kind: "started", id, runId, started: started.toISOString() }),
+        write: (text) => tell({ kind: "text", text }),
+      })
+        .then((reply) => {
+          tell({ kind: "finished", reply });
+          if (listening) {
+            controller.close();
+          }
+        })
+        .catch((error: unknown) => {
+          if (listening) {
+            controller.error(error);
+          }
+        });
+    },
+    cancel() {
+      listening = false;
+    },
+  });
+}
+
+export const speak = createServerFn({ method: "POST" })
+  .validator(speech)
+  .handler(async ({ data: command }) => {
+    const person = await identify();
+
+    return broadcast(async (listener) =>
+      person.ok ? respond(person.owner, command, listener) : person,
+    );
   });
 
 export const manageAgent = createServerFn({ method: "POST" })

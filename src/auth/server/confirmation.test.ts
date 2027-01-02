@@ -59,16 +59,44 @@ test("a known address gets the same answer as a new one, and only its owner is t
   expect((await access.post("sign-in/email", account)).status).toBe(200);
 });
 
-test("the same link can be opened twice, and a changed or expired one fails", async () => {
+test("confirming signs in, and the same link still asks for the password", async () => {
+  await access.post("sign-up/email", account);
+  const current = await access.session(await access.confirm());
+  expect(current?.user).toMatchObject({ email: account.email, emailVerified: true });
+  await access.confirm();
+  const token = access.lastLink("confirmation").hash.slice(1);
+  expect((await access.post("confirm-email", { token })).status).toBe(400);
+});
+
+test("a changed or expired link fails even with the right password", async () => {
   await access.post("sign-up/email", account);
   const token = access.lastLink("confirmation").hash.slice(1);
-  expect((await access.post("confirm-email", { token: `${token}x` })).status).toBe(401);
-  expect((await access.post("confirm-email", { token: "not a link" })).status).toBe(400);
+  const { password } = account;
+  const check = await access.post("check-confirmation-link", { token });
+  expect(await check.json()).toEqual({ email: account.email });
+  expect((await access.post("confirm-email", { token: `${token}x`, password })).status).toBe(400);
+  expect((await access.post("confirm-email", { token: "not a link", password })).status).toBe(400);
   setSystemTime(new Date(Date.now() + (CONFIRMATION_MINUTES + 1) * 60000));
-  expect((await access.post("confirm-email", { token })).status).toBe(401);
+  expect((await access.post("check-confirmation-link", { token })).status).toBe(400);
+  expect((await access.post("confirm-email", { token, password })).status).toBe(400);
   setSystemTime();
-  expect((await access.post("confirm-email", { token })).status).toBe(200);
-  expect((await access.post("confirm-email", { token })).status).toBe(200);
+  expect((await access.post("sign-in/email", account)).status).toBe(403);
+});
+
+test("the owner of an address never activates the password someone else registered", async () => {
+  await access.post("sign-up/email", account);
+  const token = access.lastLink("confirmation").hash.slice(1);
+  const owner = { ...account, password: "The password of the owner" };
+  const wrong = await access.post("confirm-email", { token, password: owner.password });
+  expect(wrong.status).toBe(401);
+  expect(wrong.headers.getSetCookie()).toHaveLength(0);
+  expect((await access.post("sign-in/email", account)).status).toBe(403);
+
+  await access.post("request-password-reset", { email: account.email });
+  const reset = access.lastLink("reset").hash.slice(1);
+  await access.post("reset-password", { token: reset, newPassword: owner.password });
+  expect((await access.post("sign-in/email", account)).status).toBe(401);
+  expect((await access.post("sign-in/email", owner)).status).toBe(200);
 });
 
 test("asking for another link answers the same for unknown, waiting and confirmed addresses", async () => {
@@ -81,6 +109,25 @@ test("asking for another link answers the same for unknown, waiting and confirme
   expect(new Set(answers).size).toBe(1);
   expect(access.deliveries).toHaveLength(2);
   expect((await access.post("send-verification-email", { email: account.email })).status).toBe(429);
+});
+
+test("with the mail service down, a waiting address answers like any other", async () => {
+  await access.close();
+  access = await openAuth({ mailIsDown: true });
+  await access.post("sign-up/email", account);
+  const waiting = await access.post("send-verification-email", { email: account.email });
+  const unknown = await access.post("send-verification-email", { email: "no@example.org" });
+  expect(waiting.status).toBe(200);
+  expect(await waiting.text()).toBe(await unknown.text());
+});
+
+test("a blocked person cannot confirm or get a session", async () => {
+  await access.post("sign-up/email", account);
+  await access.database.update(tables.user).set({ banned: true });
+  const token = access.lastLink("confirmation").hash.slice(1);
+  const response = await access.post("confirm-email", { token, password: account.password });
+  expect(response.status).toBe(403);
+  expect(response.headers.getSetCookie()).toHaveLength(0);
 });
 
 test("a blocked person cannot sign in after confirming", async () => {
