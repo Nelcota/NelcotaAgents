@@ -9,7 +9,7 @@ import { Notice } from "../auth/notice";
 
 export function NotFound() {
   return (
-    <Frame pose="shrug">
+    <Frame withHands={false}>
       <Notice
         code="404"
         title="Página não encontrada"
@@ -53,7 +53,7 @@ function Offline() {
   }
 
   return (
-    <Frame pose="apart">
+    <Frame withHands={false}>
       <Notice title="Sem internet" detail="Verifique sua conexão e tente novamente.">
         <Button type="button" variant="access" onClick={retry}>
           Tentar novamente
@@ -73,7 +73,7 @@ export function LoadFailure({ error }: ErrorComponentProps) {
   }
 
   return (
-    <Frame pose="limp">
+    <Frame withHands={false}>
       <Notice
         code="500"
         title={insideAccount ? "Sua conta não abriu" : "Algo deu errado"}

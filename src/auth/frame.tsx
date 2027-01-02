@@ -1,17 +1,7 @@
 import { type ReactNode, ViewTransition } from "react";
 
-type Pose = "reach" | "apart" | "shrug" | "limp";
-
-// A mirrored pose needs one picture; the original pair has one for each side.
-const pictures: Record<Pose, { left: string; right: string }> = {
-  reach: { left: "hand-left", right: "hand-right" },
-  apart: { left: "hand-left", right: "hand-right" },
-  shrug: { left: "hand-shrug", right: "hand-shrug" },
-  limp: { left: "hand-limp", right: "hand-limp" },
-};
-
-function Hand({ side, picture }: { side: "left" | "right"; picture: string }) {
-  const path = `/${picture}`;
+function Hand({ side }: { side: "left" | "right" }) {
+  const path = `/hand-${side}`;
 
   return (
     <img
@@ -45,9 +35,9 @@ function Mark() {
   );
 }
 
-export function Frame({ pose = "reach", children }: { pose?: Pose; children: ReactNode }) {
-  const { left, right } = pictures[pose];
+type FrameProps = { children: ReactNode; withHands?: boolean };
 
+export function Frame({ children, withHands = true }: FrameProps) {
   return (
     <main className="access">
       <div className="content">
@@ -59,10 +49,12 @@ export function Frame({ pose = "reach", children }: { pose?: Pose; children: Rea
             </div>
           </div>
         </div>
-        <div className="hands" data-pose={pose} aria-hidden="true">
-          <Hand side="left" picture={left} />
-          <Hand side="right" picture={right} />
-        </div>
+        {withHands && (
+          <div className="hands" aria-hidden="true">
+            <Hand side="left" />
+            <Hand side="right" />
+          </div>
+        )}
         <ViewTransition name="access-panel">{children}</ViewTransition>
       </div>
     </main>
