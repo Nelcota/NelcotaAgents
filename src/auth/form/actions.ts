@@ -11,27 +11,30 @@ import {
 
 const TIMEOUT_MS = 15000;
 
+const blocked: Problem = {
+  field: "general",
+  message: "Acesso indisponível. Fale com o administrador.",
+};
+
+const refusals: Partial<Record<Mode, Record<number, Problem>>> = {
+  login: { 401: { field: "password", message: "E-mail ou senha incorretos." }, 403: blocked },
+  confirm: {
+    400: invalidLink,
+    401: { field: "password", message: "Senha incorreta." },
+    403: blocked,
+  },
+  reset: { 400: invalidLink },
+};
+
 function failure(
   { status, code }: { status: number; code?: string | undefined },
   mode: Mode,
 ): Problem {
-  if (mode === "login" && status === 401) {
-    return { field: "password", message: "E-mail ou senha incorretos." };
-  }
-
-  if (mode === "login" && code === "EMAIL_NOT_VERIFIED") {
+  if (code === "EMAIL_NOT_VERIFIED") {
     return unconfirmed;
   }
 
-  if (mode === "login" && status === 403) {
-    return { field: "general", message: "Acesso indisponível. Fale com o administrador." };
-  }
-
-  if (mode === "reset" && status === 400) {
-    return invalidLink;
-  }
-
-  return { field: "general", message: answerFailure(status) };
+  return refusals[mode]?.[status] ?? { field: "general", message: answerFailure(status) };
 }
 
 function send(submission: Submission) {
@@ -47,6 +50,14 @@ function send(submission: Submission) {
 
   if (submission.mode === "reset") {
     return client.resetPassword({ ...submission.body, fetchOptions });
+  }
+
+  if (submission.mode === "confirm") {
+    return client.$fetch("/confirm-email", {
+      method: "POST",
+      body: submission.body,
+      ...fetchOptions,
+    });
   }
 
   const login = { ...submission.body, rememberMe: false, fetchOptions };

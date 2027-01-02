@@ -1,4 +1,4 @@
-import { type ReactNode, type SyntheticEvent, useEffect, useRef } from "react";
+import { type ReactNode, type SyntheticEvent, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -104,6 +104,7 @@ function useSaving({ initial, id }: Props) {
   const form = useRef<HTMLFormElement>(null);
   const submit = useRef<HTMLButtonElement>(null);
   const open = useRef(false);
+  const [newId] = useState(() => (id === undefined ? crypto.randomUUID() : undefined));
 
   useEffect(() => {
     open.current = true;
@@ -137,7 +138,7 @@ function useSaving({ initial, id }: Props) {
     }
 
     const { name } = result.data;
-    send({ action: "save", id, values: result.data }, () => {
+    send({ action: "save", id, newId, values: result.data }, () => {
       toast(id === undefined ? `${name} foi criado.` : `${name} foi salvo.`);
       // The person may have left for another page while it was being saved.
       if (!open.current) {

@@ -7,6 +7,7 @@ import { readLook } from "./flower/stored";
 import {
   type Command,
   type Definition,
+  interrupted,
   MAX_AGENTS,
   type Profile,
   type Reply,
@@ -79,7 +80,7 @@ export async function listAgents(db: Database, owner: string): Promise<Profile[]
 export async function addAgent(
   tx: Tx,
   owner: string,
-  values: Definition & { model?: string },
+  values: Definition & { model?: string; id?: string | undefined },
 ): Promise<Reply> {
   await tx.select({ id: user.id }).from(user).where(eq(user.id, owner)).for("update");
   if ((await tx.$count(agents, eq(agents.ownerId, owner))) >= MAX_AGENTS) {
@@ -89,6 +90,7 @@ export async function addAgent(
   const [added] = await tx
     .insert(agents)
     .values({ ...values, ownerId: owner, nextAt: nextTime(values) })
+    .onConflictDoNothing({ target: agents.id })
     .returning({ id: agents.id });
 
   return added === undefined ? missing : { ok: true, id: added.id };
@@ -99,15 +101,19 @@ export async function saveAgent(
   owner: string,
   command: Extract<Command, { action: "save" }>,
 ): Promise<Reply> {
-  const { id, values } = command;
+  const { newId, values } = command;
+  const id = command.id ?? newId;
 
   return db.transaction(async (tx) => {
-    if (id !== undefined) {
-      const [existing] = await tx.select().from(agents).where(owned(owner, id)).for("update");
-      if (existing === undefined) {
-        return missing;
-      }
+    // Two requests for the same new agent wait here, and the second one finds it.
+    await tx.select({ id: user.id }).from(user).where(eq(user.id, owner)).for("update");
+    const [existing] =
+      id === undefined ? [] : await tx.select().from(agents).where(owned(owner, id)).for("update");
+    if (existing === undefined && command.id !== undefined) {
+      return missing;
+    }
 
+    if (existing !== undefined) {
       const paused = values.days.length > 0 && existing.paused;
       const unchanged =
         existing.days.join() === values.days.join() && existing.time === values.time;
@@ -115,12 +121,12 @@ export async function saveAgent(
       await tx
         .update(agents)
         .set({ ...values, paused, nextAt })
-        .where(owned(owner, id));
+        .where(owned(owner, existing.id));
 
-      return { ok: true, id };
+      return { ok: true, id: existing.id };
     }
 
-    return addAgent(tx, owner, values);
+    return addAgent(tx, owner, { ...values, id: newId });
   });
 }
 
@@ -156,7 +162,7 @@ export function toResult({ id, prompt, scheduled, status, started, output }: Run
     scheduled,
     started: started.toISOString(),
     status: expired ? "failed" : status,
-    output: expired ? "Execução interrompida. Tente novamente." : output,
+    output: expired ? interrupted : output,
   };
 }
 

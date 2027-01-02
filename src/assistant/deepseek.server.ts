@@ -12,12 +12,13 @@ const completion = z.object({
     )
     .min(1),
 });
-const unavailable = "Não foi possível obter uma resposta da DeepSeek. Tente novamente.";
-export const timeoutMessage = "A DeepSeek demorou para responder. Tente novamente.";
+// People only know the AI by the name of the product.
+const unavailable = "A IA da Nelcota não conseguiu responder. Tente de novo.";
+export const timeoutMessage = "A IA da Nelcota demorou para responder. Tente de novo.";
 export const errors = new Map([
-  [401, "A DeepSeek recusou a chave configurada no servidor."],
-  [402, "O saldo da conta DeepSeek é insuficiente."],
-  [429, "A DeepSeek atingiu o limite de solicitações. Aguarde um pouco."],
+  [401, "A IA da Nelcota está sem acesso. Avise o administrador."],
+  [402, "O saldo da IA da Nelcota acabou. Avise o administrador."],
+  [429, "A IA da Nelcota está muito ocupada. Aguarde um pouco."],
 ]);
 
 type Send = (request: Request) => Promise<Response>;
@@ -48,7 +49,7 @@ export async function complete(
           messages: [
             {
               role: "system",
-              content: `${persona}\nResponda em português do Brasil, em texto simples. Você não tem acesso a dados ou ações do painel.`,
+              content: `${persona}\nVocê faz parte da IA da Nelcota. Responda em português do Brasil, em texto simples. Você não tem acesso a dados ou ações do painel.`,
             },
             ...messages,
             { role: "user", content: input.question },

@@ -1,6 +1,6 @@
 import { createFileRoute, useHydrated, useLocation } from "@tanstack/react-router";
 
-import { ConfirmationLink } from "../auth/links/confirmation-link";
+import { AccessLink } from "../auth/links/access-link";
 
 export const Route = createFileRoute("/confirmar-email")({
   headers: () => ({ "Cache-Control": "private, no-store", "Referrer-Policy": "no-referrer" }),
@@ -11,5 +11,5 @@ function ConfirmationPage() {
   const hydrated = useHydrated();
   const hash = useLocation({ select: (location) => location.hash });
 
-  return <ConfirmationLink key={hash} token={hydrated ? hash : null} />;
+  return <AccessLink key={hash} purpose="confirm" token={hydrated ? hash : null} />;
 }

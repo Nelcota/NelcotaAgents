@@ -25,7 +25,7 @@ export function getCookie(response: Response) {
 }
 
 // Each fixture has its own address, so the request limits of one test never reach another.
-export async function openAuth() {
+export async function openAuth({ mailIsDown = false } = {}) {
   const { database, close } = await createTestDatabase();
   const deliveries: Message[] = [];
   address += 1;
@@ -37,7 +37,7 @@ export async function openAuth() {
     deliver: (message) => {
       deliveries.push(message);
 
-      return Promise.resolve();
+      return mailIsDown ? Promise.reject(new Error("Mail is down")) : Promise.resolve();
     },
   });
 
@@ -67,14 +67,16 @@ export async function openAuth() {
 
   async function confirm(person = account) {
     const token = lastLink("confirmation", person.email).hash.slice(1);
-    expect((await post("confirm-email", { token })).status).toBe(200);
+    const response = await post("confirm-email", { token, password: person.password });
+    expect(response.status).toBe(200);
+
+    return getCookie(response);
   }
 
   async function register(person = account) {
     expect((await post("sign-up/email", person)).status).toBe(200);
-    await confirm(person);
 
-    return getCookie(await post("sign-in/email", person));
+    return confirm(person);
   }
 
   return { auth, database, close, deliveries, post, session, lastLink, confirm, register };

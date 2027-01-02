@@ -2,8 +2,10 @@ import { drizzleAdapter } from "@better-auth/drizzle-adapter";
 import { betterAuth, type BetterAuthOptions } from "better-auth";
 import { admin } from "better-auth/plugins/admin";
 import { tanstackStartCookies } from "better-auth/tanstack-start";
+import { eq } from "drizzle-orm";
 
 import type { Database } from "../../database/client.server";
+import * as tables from "../../database/schema/auth";
 import { CONFIRMATION_MINUTES, MAX_PASSWORD, MIN_PASSWORD, RESET_MINUTES } from "../credentials";
 import {
   authBasePath,
@@ -65,6 +67,18 @@ const pretendNewUser: SignUpAnswer = ({ coreFields, additionalFields, id }) => (
   id,
 });
 
+// Asking for another link waits for the delivery in the library. A slow or failed one would then
+// tell apart the addresses that are waiting for confirmation from all the others.
+function deliverApart(deliver: Deliver, message: Message) {
+  deliver(message).catch(() => console.error("Confirmation email failed"));
+
+  return Promise.resolve();
+}
+
+async function markConfirmed(database: Database, userId: string) {
+  await database.update(tables.user).set({ emailVerified: true }).where(eq(tables.user.id, userId));
+}
+
 export function createAuth({ database, baseURL, secret, deliver }: AuthOptions) {
   return betterAuth({
     appName: "Nelcota Agents",
@@ -86,6 +100,8 @@ export function createAuth({ database, baseURL, secret, deliver }: AuthOptions) 
       maxPasswordLength: MAX_PASSWORD,
       resetPasswordTokenExpiresIn: RESET_MINUTES * 60,
       revokeSessionsOnPasswordReset: true,
+      // The link came from the mailbox, so it proves the same as a confirmation.
+      onPasswordReset: ({ user }) => markConfirmed(database, user.id),
       sendResetPassword: ({ user, token }) =>
         deliver({
           kind: "reset",
@@ -103,7 +119,7 @@ export function createAuth({ database, baseURL, secret, deliver }: AuthOptions) 
       autoSignInAfterVerification: false,
       expiresIn: CONFIRMATION_MINUTES * 60,
       sendVerificationEmail: ({ user, token }) =>
-        deliver({
+        deliverApart(deliver, {
           kind: "confirmation",
           to: user.email,
           url: linkTo("/confirmar-email", baseURL, token),

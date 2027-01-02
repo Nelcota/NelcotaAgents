@@ -108,7 +108,7 @@ export function useVoice({ write, active }: Options) {
       .catch((reason: unknown) => fail(current, reason));
   }
 
-  return { phase, words, error, level, start, stop, cancel: end, dismiss: () => setError("") };
+  return { phase, words, error, level, start, stop, cancel: end, warn: setError };
 }
 
 export type Voice = ReturnType<typeof useVoice>;

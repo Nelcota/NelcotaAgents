@@ -7,8 +7,16 @@ import { user } from "../database/schema/auth";
 import { recentTurns } from "./conversation.server";
 import type { Draft, Rehearsal, Reply, TalkCommand } from "./model";
 import { presets } from "./presets";
-import { holdQuota, limits, quotaError, remaining, reserve } from "./quota.server";
-import { addAgent, missing, nextTime, owned, runningIn, type Tx } from "./repository.server";
+import { dayIn, giveBack, holdQuota, limits, quotaError, remaining, reserve } from "./quota.server";
+import {
+  addAgent,
+  missing,
+  nextTime,
+  owned,
+  runningIn,
+  toResult,
+  type Tx,
+} from "./repository.server";
 
 const defaultConfig = {
   ...limits,
@@ -20,6 +28,9 @@ type Job = { owner: string; id: string; message: string; scheduled: boolean; mes
 type Agent = typeof agents.$inferSelect;
 type Work = {
   ok: true;
+  owner: string;
+  day: string;
+  started: Date;
   id: string;
   runId: string;
   question: string;
@@ -30,6 +41,8 @@ type Refusal = { ok: false; error: string };
 // This message already has a run, so there is nothing to ask or to charge.
 type Repeated = { ok: true; id: string; runId: string; question?: never };
 type Claim = Work | Repeated | Refusal;
+
+const occupied = { ok: false, error: "Já existe uma execução em andamento." } as const;
 
 const alone = "Execute a tarefa de forma independente. Entregue o resultado em texto";
 const talking =
@@ -77,7 +90,7 @@ async function claim(tx: Tx, job: Job, config: Config): Promise<Claim> {
   }
 
   if ((await tx.$count(executions, runningIn(job.id))) > 0) {
-    return { ok: false, error: "Já existe uma execução em andamento." };
+    return occupied;
   }
 
   if (job.scheduled) {
@@ -95,15 +108,16 @@ async function claim(tx: Tx, job: Job, config: Config): Promise<Claim> {
 }
 
 async function start(tx: Tx, job: Job, config: Config, agent: Agent): Promise<Claim> {
-  const allowed = await reserve(tx, job.owner, config);
-  if (!allowed && !job.scheduled) {
+  const day = await reserve(tx, job.owner, config);
+  if (day === undefined && !job.scheduled) {
     return { ok: false, error: quotaError };
   }
 
-  return record(tx, job, agent, allowed);
+  return record(tx, job, agent, day);
 }
 
-async function record(tx: Tx, job: Job, agent: Agent, allowed: boolean): Promise<Claim> {
+async function record(tx: Tx, job: Job, agent: Agent, day: string | undefined): Promise<Claim> {
+  const allowed = day !== undefined;
   const question = job.message === "" ? agent.task : job.message;
   const history = job.scheduled ? [] : await recentTurns(tx, agent);
   const [run] = await tx
@@ -118,14 +132,76 @@ async function record(tx: Tx, job: Job, agent: Agent, allowed: boolean): Promise
       status: allowed ? "running" : "failed",
       output: allowed ? "" : quotaError,
     })
-    .returning({ id: executions.id });
+    .returning({ id: executions.id, started: executions.started });
   if (!allowed || run === undefined) {
     return { ok: false, error: quotaError };
   }
 
   const persona = personaOf(agent, job.scheduled ? alone : talking);
 
-  return { ok: true, id: agent.id, runId: run.id, question, history, persona };
+  return {
+    ok: true,
+    owner: job.owner,
+    day,
+    started: run.started,
+    id: agent.id,
+    runId: run.id,
+    question,
+    history,
+    persona,
+  };
+}
+
+type Retry = Omit<Extract<TalkCommand, { action: "retry" }>, "action"> & { owner: string };
+
+// The same run starts again, so the conversation keeps a single copy of the question.
+async function claimRetry(tx: Tx, { owner, id, runId }: Retry, config: Config): Promise<Claim> {
+  const [agent] = await tx.select().from(agents).where(owned(owner, id)).for("update");
+  const [run] = await tx
+    .select()
+    .from(executions)
+    .where(
+      and(eq(executions.agentId, id), eq(executions.id, runId), eq(executions.scheduled, false)),
+    )
+    // An answer arriving now waits, so this attempt decides with the state it has just read.
+    .for("update");
+  if (agent === undefined || run === undefined || !(await isActive(tx, owner))) {
+    return missing;
+  }
+
+  const { status } = toResult(run);
+  if (status === "done") {
+    return { ok: true, id, runId };
+  }
+
+  if (status === "running" || (await tx.$count(executions, runningIn(id))) > 0) {
+    return occupied;
+  }
+
+  // An interrupted answer never returned its charge, which may belong to another day.
+  if (run.status === "running") {
+    await giveBack(tx, owner, dayIn(run.started));
+  }
+
+  const day = await reserve(tx, owner, config);
+  if (day === undefined) {
+    return { ok: false, error: quotaError };
+  }
+
+  const history = await recentTurns(tx, agent);
+  const [again] = await tx
+    .update(executions)
+    .set({ status: "running", output: "", started: sql`clock_timestamp()` })
+    .where(eq(executions.id, runId))
+    .returning({ started: executions.started });
+  if (again === undefined) {
+    return missing;
+  }
+
+  const persona = personaOf(agent, talking);
+  const { started } = again;
+
+  return { ok: true, owner, day, started, id, runId, question: run.prompt, history, persona };
 }
 
 type Begin = Omit<Extract<TalkCommand, { action: "begin" }>, "action">;
@@ -168,11 +244,11 @@ async function claimModel(tx: Tx, owner: string, begin: Begin, config: Config): 
 
 const unconfigured = {
   ok: false,
-  error: "A integração com a DeepSeek não está configurada.",
+  error: "A IA da Nelcota ainda não foi configurada. Avise o administrador.",
 } as const;
 const cut = "\n\nA resposta atingiu o limite de tamanho.";
 
-// Answers a draft that was never saved. It uses the daily quota and leaves no history.
+// Answers a draft that was never saved. An answer uses the daily quota and leaves no history.
 export async function rehearse(
   db: Database,
   owner: string,
@@ -183,10 +259,10 @@ export async function rehearse(
     return unconfigured;
   }
 
-  const allowed = await db.transaction(
-    async (tx) => (await isActive(tx, owner)) && (await reserve(tx, owner, config)),
+  const day = await db.transaction(async (tx) =>
+    (await isActive(tx, owner)) ? reserve(tx, owner, config) : undefined,
   );
-  if (!allowed) {
+  if (day === undefined) {
     return { ok: false, error: quotaError, available: await remaining(db, owner, config) };
   }
 
@@ -196,12 +272,21 @@ export async function rehearse(
     fetch,
     personaOf(draft),
   );
-  const available = await remaining(db, owner, config);
   if (!result.ok) {
-    return { ok: false, error: result.error, available };
+    await giveBack(db, owner, day);
+
+    return { ok: false, error: result.error, available: await remaining(db, owner, config) };
   }
 
+  const available = await remaining(db, owner, config);
+
   return { ok: true, answer: result.answer + (result.truncated ? cut : ""), available };
+}
+
+// A run that took too long may have been tried again. Only its latest attempt writes the result.
+// PostgreSQL keeps microseconds, which a JavaScript date drops.
+function startedAt(started: Date) {
+  return eq(sql`date_trunc('milliseconds', ${executions.started})`, started.toISOString());
 }
 
 async function answer(db: Database, work: Claim, config: Config, key: string): Promise<Reply> {
@@ -209,16 +294,22 @@ async function answer(db: Database, work: Claim, config: Config, key: string): P
     return work;
   }
 
-  const { question, history, persona, runId, id } = work;
+  const { owner, day, started, question, history, persona, runId, id } = work;
   const result = await config.respond({ question, history }, key, fetch, persona);
   const note = result.ok && result.truncated ? cut : "";
-  await db
-    .update(executions)
-    .set({
-      status: result.ok ? "done" : "failed",
-      output: result.ok ? result.answer + note : result.error,
-    })
-    .where(eq(executions.id, runId));
+  await db.transaction(async (tx) => {
+    const settled = await tx
+      .update(executions)
+      .set({
+        status: result.ok ? "done" : "failed",
+        output: result.ok ? result.answer + note : result.error,
+      })
+      .where(and(eq(executions.id, runId), startedAt(started)))
+      .returning({ id: executions.id });
+    if (!result.ok && settled.length > 0) {
+      await giveBack(tx, owner, day);
+    }
+  });
 
   return { ok: true, id, runId };
 }
@@ -246,6 +337,21 @@ export async function beginTalk(
   }
 
   const work = await db.transaction((tx) => claimModel(tx, owner, begin, config));
+
+  return answer(db, work, config, key);
+}
+
+export async function retryTalk(
+  db: Database,
+  retry: Retry,
+  config = defaultConfig,
+): Promise<Reply> {
+  const { key } = config;
+  if (key === undefined || key === "") {
+    return unconfigured;
+  }
+
+  const work = await db.transaction((tx) => claimRetry(tx, retry, config));
 
   return answer(db, work, config, key);
 }

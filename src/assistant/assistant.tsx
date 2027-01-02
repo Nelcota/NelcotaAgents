@@ -48,7 +48,7 @@ function Messages({ turns, pending }: { turns: Exchange[]; pending: string }) {
                 <Question text={question} />
                 <Message>
                   <MessageHeader>
-                    <h2>DeepSeek</h2>
+                    <h2>IA da Nelcota</h2>
                   </MessageHeader>
                   <MessageContent>
                     <p dir="auto">{answer}</p>
@@ -172,7 +172,7 @@ export function Assistant({ account }: { account: PanelData }) {
         locked={chat.waiting}
         disabled={!chat.ready}
         action="Enviar mensagem"
-        label="Mensagem para a DeepSeek"
+        label="Mensagem para a IA da Nelcota"
         limit={MAX_PROMPT}
         submit={() => {
           chat.submit().catch(() => chat.fail());
@@ -181,7 +181,7 @@ export function Assistant({ account }: { account: PanelData }) {
         suggestions={start ? starters : undefined}
         note={
           <>
-            As mensagens vão para a DeepSeek. O painel descarta a conversa ao sair desta tela.
+            O painel descarta a conversa ao sair desta tela.
             {chat.turns.length > 0 && (
               <span>
                 {chat.turns.length === 1 ? "1 resposta" : `${chat.turns.length} respostas`}

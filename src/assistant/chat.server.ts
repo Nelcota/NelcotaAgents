@@ -51,7 +51,7 @@ export async function ask(
   if (key === undefined || key === "") {
     return {
       ok: false,
-      error: "Configure a chave da DeepSeek no servidor para usar o assistente.",
+      error: "Configure a chave da IA da Nelcota no servidor para usar o assistente.",
     };
   }
 

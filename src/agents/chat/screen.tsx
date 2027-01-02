@@ -107,9 +107,10 @@ type FieldProps = {
   functions: readonly AgentFunction[];
   choose: (text: string) => void;
   speaking: (on: boolean) => void;
+  covered: boolean;
 };
 
-function TalkField({ name, talk, functions, choose, speaking }: FieldProps) {
+function TalkField({ name, talk, functions, choose, speaking, covered }: FieldProps) {
   const { draft, setDraft, started, busy, error, available, send } = talk;
 
   return (
@@ -119,6 +120,7 @@ function TalkField({ name, talk, functions, choose, speaking }: FieldProps) {
       change={setDraft}
       limit={MAX_TASK}
       speaking={speaking}
+      covered={covered}
       label={`Mensagem para ${name}`}
       placeholder={started ? "Continue a conversa" : `Escreva para ${name}`}
       action="Enviar"
@@ -195,6 +197,7 @@ export function Chat(props: ChatProps) {
         functions={functions}
         choose={choose}
         speaking={setSpeaking}
+        covered={tuning}
       />
       {tuning && agent !== undefined && <Tune agent={agent} close={closeTune} />}
     </div>

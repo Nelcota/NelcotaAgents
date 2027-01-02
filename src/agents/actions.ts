@@ -5,9 +5,9 @@ import { auth, database } from "../auth/server/instance.server";
 import { readTalk, renewTalk } from "./conversation.server";
 import { agentCommand, draft, type Rehearsal, type Reply, talkCommand } from "./model";
 import { changeSchedule, history, removeAgent, saveAgent } from "./repository.server";
-import { beginTalk, execute, rehearse } from "./runner.server";
+import { beginTalk, execute, rehearse, retryTalk } from "./runner.server";
 
-const unfinished = "Não foi possível concluir a operação. Atualize a página.";
+const unfinished = "Não deu para concluir. Tente de novo.";
 
 async function identify() {
   setResponseHeader("Cache-Control", "private, no-store");
@@ -56,6 +56,8 @@ export const converse = createServerFn({ method: "POST" })
           return await renewTalk(database, owner, command.id);
         case "say":
           return await execute(database, { ...command, owner, scheduled: false });
+        case "retry":
+          return await retryTalk(database, { ...command, owner });
         case "begin":
           return await beginTalk(database, owner, command);
       }

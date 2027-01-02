@@ -138,7 +138,7 @@ function Quota({ snapshot }: { snapshot: Snapshot }) {
       </Link>
       <dl>
         <div>
-          <dt>DeepSeek</dt>
+          <dt>IA da Nelcota</dt>
           <dd data-tone={configured ? "success" : "warning"}>
             {configured ? "Chave configurada" : "Sem chave"}
           </dd>

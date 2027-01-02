@@ -8,6 +8,8 @@
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
   --ease-settle: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-close: cubic-bezier(0.5, 0, 0.1, 1);
+  --ease-unfold: cubic-bezier(0.65, 0, 0.1, 1);
 }
 
 ::view-transition-group(access-panel) {
@@ -41,8 +43,9 @@
   --field-size: calc(
     1.5 * var(--small-size) + var(--label-gap) + var(--control-height) + var(--error-space)
   );
-  --access-title: clamp(2rem, min(10vw, 2rem + 1.5vw), 3.5rem);
-  --detail-gap: 12px;
+  --access-title: 1.75rem;
+  --title-leading: 1.15;
+  --detail-gap: 8px;
   --form-gap: 36px;
   --action-gap: 4px;
   --switch-gap: 20px;
@@ -68,13 +71,13 @@
   container-type: inline-size;
 }
 /* Balance the missing password row so the artwork stays anchored. */
-.access [data-mode="recover"] {
+.access :is([data-mode="recover"], [data-mode="confirm"]) {
   padding-block: calc(var(--field-size) / 2);
 }
 /* Keep the same two-field space when a server response replaces the form. */
 .notice {
   min-block-size: calc(
-    1.04 * var(--access-title) + var(--detail-gap) + 1.5rem + var(--form-gap) + 2 *
+    var(--title-leading) * var(--access-title) + var(--detail-gap) + 1.5rem + var(--form-gap) + 2 *
       var(--field-size) + var(--action-gap) + var(--action-height) + var(--switch-gap) +
       var(--switch-height)
   );
@@ -89,34 +92,95 @@
   flex-wrap: wrap;
   justify-content: center;
   align-items: center;
-  gap: 5px;
-  font-size: 1.375rem;
+  position: relative;
+  z-index: 1;
+  font-size: 2.25rem;
+  line-height: 1.2;
   font-weight: 550;
   letter-spacing: -0.04em;
-  margin-bottom: 44px;
+  margin-bottom: 36px;
 }
 .mark {
+  position: relative;
+  z-index: 1;
   flex: none;
-  width: 36px;
-  height: 36px;
+  width: 1.56em;
+  height: 1.56em;
   fill: currentColor;
   overflow: visible;
-  margin-right: 6px;
+  margin-right: 0.42em;
 }
+.mark :is(g, path) {
+  transform-box: view-box;
+  transform-origin: center;
+}
+.brand-name {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  text-align: center;
+}
+/* The mark enters large and alone, closes, and the name unfolds from it. */
 @media (prefers-reduced-motion: no-preference) {
+  .mark {
+    animation: open-gap 550ms 550ms var(--ease-unfold) backwards;
+  }
+  .mark g {
+    animation: enter-mark 1100ms backwards;
+  }
   .mark path {
-    animation: join-mark 900ms 150ms var(--ease-settle) backwards;
+    animation: close-mark 500ms var(--ease-close) backwards;
   }
   .mark-top {
-    --apart: -64px;
+    --apart: -90px;
   }
   .mark-bottom {
-    --apart: 64px;
+    --apart: 90px;
+  }
+  .brand-name {
+    animation: unfold-name 550ms 550ms var(--ease-unfold) backwards;
+  }
+  .brand-name > div {
+    animation: slide-name 550ms 550ms var(--ease-unfold) backwards;
   }
 }
-@keyframes join-mark {
+@keyframes open-gap {
   from {
+    margin-right: 0;
+  }
+}
+@keyframes enter-mark {
+  from {
+    transform: rotate(-180deg) scale(1.6);
+    animation-timing-function: var(--ease-close);
+  }
+  45%,
+  50% {
+    transform: rotate(0deg) scale(1.6);
+    animation-timing-function: var(--ease-unfold);
+  }
+}
+@keyframes close-mark {
+  from {
+    opacity: 0;
     transform: translate(var(--apart), var(--apart));
+  }
+}
+@keyframes unfold-name {
+  from {
+    grid-template-columns: minmax(0, 0fr);
+  }
+}
+/* The name may wrap when the text is enlarged, so it stays in one line only while it moves. */
+@keyframes slide-name {
+  from {
+    opacity: 0;
+    text-indent: -1.6em;
+    overflow: clip;
+    white-space: nowrap;
+  }
+  to {
+    overflow: clip;
+    white-space: nowrap;
   }
 }
 .brand span {
@@ -127,6 +191,11 @@ h1 {
   padding: 0;
   font-size: var(--access-title);
   text-wrap: balance;
+}
+.access h1 {
+  font-weight: 400;
+  line-height: var(--title-leading);
+  letter-spacing: -0.03em;
 }
 .detail {
   margin-top: var(--detail-gap);
@@ -254,10 +323,6 @@ button {
   color: var(--accent);
   font-weight: 500;
 }
-.notice h1 {
-  font-size: clamp(2rem, 3.25vw, 2.75rem);
-  text-wrap: balance;
-}
 .notice .main-button {
   margin-top: 32px;
 }
@@ -347,16 +412,24 @@ button:disabled {
   font-size: var(--tiny-size);
   color: var(--soft);
 }
+.resend .switch {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 20px;
+}
 .resend output {
   display: block;
 }
 @media (max-width: 800px) {
   .access {
+    --access-title: 1.5rem;
     --form-gap: 24px;
     --switch-gap: 12px;
     --edge: 28px;
   }
   .brand {
+    font-size: 1.875rem;
     margin-bottom: 0;
   }
 }
@@ -403,7 +476,7 @@ button:disabled {
 }
 @container (width < 16rem) {
   .access h1 {
-    font-size: min(2rem, 16cqi);
+    font-size: min(var(--access-title), 16cqi);
   }
   .field {
     grid-template-columns: minmax(0, 1fr);

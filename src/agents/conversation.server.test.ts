@@ -11,7 +11,7 @@ import { readTalk, renewTalk } from "./conversation.server";
 import { MAX_AGENTS, talkCommand } from "./model";
 import { remaining } from "./quota.server";
 import { listAgents } from "./repository.server";
-import { beginTalk, execute } from "./runner.server";
+import { beginTalk, execute, retryTalk } from "./runner.server";
 
 type Heard = Parameters<typeof complete>;
 
@@ -161,6 +161,115 @@ test("a message sent again returns its first answer and spends the quota once", 
     const other = { ...job, messageId: crypto.randomUUID() };
     expect((await execute(db, other, config)).ok).toBe(false);
     expect((await execute(db, { ...job, owner: "second" }, config)).ok).toBe(false);
+  } finally {
+    await close();
+  }
+});
+
+test("a failed message runs again in its place and is charged only when it is answered", async () => {
+  const { database: db, close } = await fixture();
+  try {
+    const { config, heard } = createConfig({ personal: 2 });
+    const failure = { ok: false, error: "No answer" } as const;
+    const broken = { ...config, respond: () => Promise.resolve(failure) };
+    const first = await beginTalk(db, "first", hello, broken);
+    const [agent] = await listAgents(db, "first");
+    const [run] = await db.select().from(executions);
+    const retry = { owner: "first", id: String(agent?.id), runId: String(run?.id) };
+    expect(first).toMatchObject({ ok: true, runId: retry.runId });
+    expect(await remaining(db, "first", config)).toBe(2);
+
+    await retryTalk(db, retry, broken);
+    expect(await remaining(db, "first", config)).toBe(2);
+    expect((await retryTalk(db, { ...retry, owner: "second" }, config)).ok).toBe(false);
+    expect((await retryTalk(db, { ...retry, runId: crypto.randomUUID() }, config)).ok).toBe(false);
+
+    const attempts = await Promise.all([1, 2].map(() => retryTalk(db, retry, config)));
+    expect(attempts.some(({ ok }) => ok)).toBe(true);
+    expect(heard).toHaveLength(1);
+    expect(heard[0]?.input).toEqual({ question: "Sell coffee", history: [] });
+    expect(await remaining(db, "first", config)).toBe(1);
+    expect(await readTalk(db, "first", retry.id)).toMatchObject({
+      results: [{ id: retry.runId, prompt: "Sell coffee", status: "done", output: "Answer 1" }],
+    });
+    // An answer that exists is returned, never asked again.
+    expect((await retryTalk(db, retry, config)).ok).toBe(true);
+    expect(heard).toHaveLength(1);
+  } finally {
+    await close();
+  }
+});
+
+test("an interrupted answer is not charged twice, and is given back if it fails again", async () => {
+  const { database: db, close } = await fixture();
+  try {
+    const { config } = createConfig({ personal: 3 });
+    await beginTalk(db, "first", hello, config);
+    const [agent] = await listAgents(db, "first");
+    const [run] = await db.select().from(executions);
+    const retry = { owner: "first", id: String(agent?.id), runId: String(run?.id) };
+    const abandon = () =>
+      db.update(executions).set({ status: "running", started: sql`now() - interval '3 minutes'` });
+    await abandon();
+    expect((await retryTalk(db, retry, config)).ok).toBe(true);
+    expect(await remaining(db, "first", config)).toBe(2);
+
+    await abandon();
+    const failure = { ok: false, error: "No answer" } as const;
+    await retryTalk(db, retry, { ...config, respond: () => Promise.resolve(failure) });
+    expect(await remaining(db, "first", config)).toBe(3);
+  } finally {
+    await close();
+  }
+});
+
+test("a late answer of an abandoned attempt never replaces the new one or its charge", async () => {
+  const { database: db, close } = await fixture();
+  try {
+    const { config } = createConfig({ personal: 3 });
+    const late = Promise.withResolvers<Awaited<ReturnType<typeof complete>>>();
+    const asked = Promise.withResolvers<undefined>();
+    const slow = {
+      ...config,
+      respond: () => {
+        asked.resolve(undefined);
+
+        return late.promise;
+      },
+    };
+    const first = beginTalk(db, "first", hello, slow);
+    await asked.promise;
+    const [agent] = await listAgents(db, "first");
+    const [run] = await db.select().from(executions);
+    const id = String(agent?.id);
+    await db.update(executions).set({ started: sql`now() - interval '3 minutes'` });
+    await retryTalk(db, { owner: "first", id, runId: String(run?.id) }, config);
+    late.resolve({ ok: false, error: "Too late" });
+    await first;
+    expect(await readTalk(db, "first", id)).toMatchObject({
+      results: [{ status: "done", output: "Answer 1" }],
+    });
+    expect(await remaining(db, "first", config)).toBe(2);
+  } finally {
+    await close();
+  }
+});
+
+test("a routine report cannot be retried as a message, and no quota means no retry", async () => {
+  const { database: db, close } = await fixture();
+  try {
+    const { config } = createConfig();
+    const broken = {
+      ...config,
+      respond: () => Promise.resolve({ ok: false, error: "No answer" } as const),
+    };
+    await beginTalk(db, "first", hello, broken);
+    const [agent] = await listAgents(db, "first");
+    const [run] = await db.select().from(executions);
+    const retry = { owner: "first", id: String(agent?.id), runId: String(run?.id) };
+    expect((await retryTalk(db, retry, { ...config, personal: 0 })).ok).toBe(false);
+    await db.update(executions).set({ scheduled: true });
+    expect((await retryTalk(db, retry, config)).ok).toBe(false);
   } finally {
     await close();
   }

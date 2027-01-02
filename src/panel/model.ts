@@ -70,12 +70,12 @@ export const pages = {
   agentes: {
     label: "Meus agentes",
     icon: Bot,
-    keywords: "flor flores mascotes robôs rotinas automações deepseek ia",
+    keywords: "flor flores mascotes robôs rotinas automações nelcota ia",
   },
   assistente: {
     label: "Assistente",
     icon: ChatBubble,
-    keywords: "deepseek chat ia conversa inteligência artificial",
+    keywords: "nelcota chat ia conversa inteligência artificial",
   },
   usuarios: {
     label: "Usuários",

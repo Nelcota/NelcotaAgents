@@ -97,6 +97,46 @@ test("a manual run returns the exact record it created, whether it works or fail
   }
 });
 
+test("an answer that failed costs nothing, in a conversation, a routine or a rehearsal", async () => {
+  const { database: db, close } = await fixture();
+  try {
+    const job = await create(db, "first");
+    const refusal = { ok: false, error: "Sem resposta" } as const;
+    const failing = { ...config, respond: () => Promise.resolve(refusal) };
+    await execute(db, job, failing);
+    await db
+      .update(agents)
+      .set({ nextAt: new Date(0) })
+      .where(eq(agents.id, job.id));
+    await runDue(db, failing);
+    const draft = { name: "Lua", instructions: "Seja breve", task: "Dê uma ideia" };
+    expect(await rehearse(db, "first", draft, failing)).toEqual({ ...refusal, available: 2 });
+    expect(await remaining(db, "first", config)).toBe(2);
+    expect(await remaining(db, "second", config)).toBe(2);
+  } finally {
+    await close();
+  }
+});
+
+test("saving a new agent again finds it, keeps the last text and never touches another account", async () => {
+  const { database: db, close } = await fixture();
+  try {
+    const newId = crypto.randomUUID();
+    const save = { action: "save", newId, values } as const;
+    const replies = await Promise.all([1, 2].map(() => saveAgent(db, "first", save)));
+    expect(replies).toEqual([
+      { ok: true, id: newId },
+      { ok: true, id: newId },
+    ]);
+    await saveAgent(db, "first", { ...save, values: { ...values, name: "Sol" } });
+    expect((await listAgents(db, "first")).map(({ name }) => name)).toEqual(["Sol"]);
+    expect((await saveAgent(db, "second", save)).ok).toBe(false);
+    expect(await listAgents(db, "second")).toHaveLength(0);
+  } finally {
+    await close();
+  }
+});
+
 test("manual and automatic jobs share quotas across deletions and concurrent attempts", async () => {
   const { database: db, close } = await fixture();
   try {

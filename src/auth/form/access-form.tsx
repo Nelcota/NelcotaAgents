@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { FieldSet } from "@/components/ui/field";
 
 import { ArrowRight, LogOut } from "../../icons/navigation";
-import { CredentialsFields } from "./credentials-fields";
+import { AccountName, CredentialsFields } from "./credentials-fields";
 import { Result } from "./result";
 import type { Mode } from "./submission";
 import { useAccess } from "./use-access";
@@ -34,6 +34,12 @@ const copy = {
     action: "Salvar nova senha",
     busy: "Salvando…",
   },
+  confirm: {
+    title: "Libere sua conta",
+    detail: "Digite sua senha para confirmar o e-mail.",
+    action: "Confirmar e entrar",
+    busy: "Confirmando…",
+  },
   account: { title: "Minha conta", detail: "", action: "Sair da conta", busy: "Saindo…" },
 };
 
@@ -50,7 +56,7 @@ function ModeSwitch({
     return null;
   }
 
-  if (mode === "reset") {
+  if (mode === "reset" || mode === "confirm") {
     return (
       <p className="switch">
         <a href="/">Voltar ao login</a>
@@ -84,6 +90,14 @@ function ModeSwitch({
   );
 }
 
+function describe(mode: Mode, email: string | null) {
+  if (email === null) {
+    return null;
+  }
+
+  return mode === "confirm" ? `Digite sua senha para confirmar ${email}.` : email;
+}
+
 type AccessFormProps = { initial: Mode; email: string | null; token: string };
 
 export function AccessForm({ email, token, initial }: AccessFormProps) {
@@ -95,8 +109,12 @@ export function AccessForm({ email, token, initial }: AccessFormProps) {
     change("recover", event);
   }
 
+  function restart(event: MouseEvent<HTMLButtonElement>) {
+    change("register", event);
+  }
+
   if (result !== null) {
-    return <Result kind={result} email={address} request={recover} />;
+    return <Result kind={result} email={address} recover={recover} restart={restart} />;
   }
 
   return (
@@ -105,7 +123,7 @@ export function AccessForm({ email, token, initial }: AccessFormProps) {
       <h1 id="title" tabIndex={-1}>
         {title}
       </h1>
-      <p className="detail">{email ?? detail}</p>
+      <p className="detail">{describe(mode, email) ?? detail}</p>
       <form
         method="post"
         ref={form}
@@ -115,6 +133,7 @@ export function AccessForm({ email, token, initial }: AccessFormProps) {
         aria-busy={pending}
       >
         <noscript>Ative o JavaScript para acessar sua conta.</noscript>
+        {mode === "confirm" && email !== null && <AccountName email={email} />}
         {mode !== "account" && (
           <FieldSet disabled={disabled}>
             <CredentialsFields mode={mode} problem={problem} onRecover={recover} />

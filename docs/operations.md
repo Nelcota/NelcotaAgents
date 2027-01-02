@@ -29,7 +29,7 @@ PostgreSQL 18.7 used the separate `nelcota-agents_postgres-data` volume. When up
 
 ## Accounts
 
-Select **Criar conta** to register with an email and a password of 8–128 characters. Registration is open and sends a confirmation link valid for 60 minutes. Nobody signs in before opening it. Each sign-in attempt with the right password sends a new link, and **Enviar de novo** asks for another. The screen gives the same answer for a new and a known address; the owner of an existing account receives a message instead. Do not grant access to private organization resources based on the email or its domain alone.
+Select **Criar conta** to register with an email and a password of 8–128 characters. Registration is open and sends a confirmation link valid for 60 minutes. The link asks for the password of the account, then confirms the address and signs in. The mailbox alone or the password alone is not enough, so nobody can register another person's address and wait for them to confirm it. Resetting the password through the emailed link also confirms the address. Each sign-in attempt with the right password sends a new link, and **Enviar de novo** asks for another, at most three times a minute. Registration has the same limit, because it also sends a message. The screen gives the same answer for a new and a known address; the owner of an existing account receives a message instead. Do not grant access to private organization resources based on the email or its domain alone.
 
 Accounts created before this requirement confirm the address at their next sign-in. Sessions already open keep working. Before releasing, check that Resend delivers messages and that the administrator can read the mailbox of their account, or nobody new can sign in.
 
@@ -59,7 +59,7 @@ Only administrators can open `/painel?aba=usuarios`. Search matches literal emai
 
 Blocking a user ends their sessions and prevents sign-in until unblocked. Session revocation alone allows sign-in again. Administrators cannot block themselves. The public auth handler does not expose the Better Auth admin routes. The server checks permissions for each directory request and action.
 
-The **Uso hoje** directory filter ranks accounts that consumed agent quota today by reserved requests, including provider failures.
+The **Uso hoje** directory filter ranks accounts by the agent quota they used today. Attempts that failed are given back and do not count.
 
 ## Scheduling
 
@@ -71,13 +71,13 @@ Both `bun run dev` and `bun run preview` include the scheduler. The [worker](../
 
 ### Quotas and retention
 
-`AGENT_DAILY_LIMIT` (default 10 per account) and `AGENT_PROJECT_LIMIT` (default 100 across accounts) count manual and scheduled agent requests together. They reset at midnight in Brasília. Zero disables execution. **Testar agora** in the editor also uses one request and stores neither the draft nor the answer. Attempts count even if the provider fails. The limits count requests. Provider charges still depend on usage. The separate administrator chat has its own rate limit.
+`AGENT_DAILY_LIMIT` (default 10 per account) and `AGENT_PROJECT_LIMIT` (default 100 across accounts) count manual and scheduled agent requests together. They reset at midnight in Brasília. Zero disables execution. **Testar agora** in the editor also uses one request and stores neither the draft nor the answer. An attempt is reserved before the request and given back when the provider fails or takes too long, so only answers count. A run interrupted by a restart stays charged, and trying it again is free. The limits count requests. Provider charges still depend on usage. The separate administrator chat has its own rate limit.
 
 The provider receives the agent name, instructions, date and current task. Agents produce text only. PostgreSQL stores the agent definition and run history until deletion. The interface shows the last 20 results. Deleting an agent keeps its daily usage counts.
 
 ### Conversations
 
-Opening an agent opens its conversation. The first message to a model creates the agent in the same transaction that reserves the quota, so a refusal leaves nothing behind. Each message is one execution and spends one unit of `AGENT_DAILY_LIMIT`. The browser gives each message an ID, unique per agent in `agent_execution.message_id`. When the connection drops and the same text is sent again from the open page, the server returns the existing run and charges nothing.
+Opening an agent opens its conversation. The first message to a model creates the agent in the same transaction that reserves the quota, so a refusal leaves nothing behind. Each message is one execution and spends one unit of `AGENT_DAILY_LIMIT`. The browser gives each message an ID, unique per agent in `agent_execution.message_id`. When the connection drops and the same text is sent again from the open page, the server returns the existing run and charges nothing. **Tentar de novo** runs a failed message again in its place. A message that could not be sent waits in the conversation when the person has already written something else.
 
 The provider receives up to six previous exchanges of the current conversation. Scheduled reports are left out. **Nova conversa** starts a new context and keeps the earlier runs in the history.
 
@@ -87,7 +87,11 @@ The microphone in the message box records in the browser and never sends a messa
 
 `VOICE_DAILY_SECONDS` (default 3600 per account) and `VOICE_PROJECT_SECONDS` (default 18000 across accounts) limit the audio sent each day, repeated stretches included. They reset at midnight in Brasília. Zero disables voice input. The app does not store the audio. The provider's documentation does not say how long it keeps it.
 
+The first use on each browser shows a notice before recording. A recording is canceled when another panel covers the message box, and the text understood so far stays in the field.
+
 Browsers offer the microphone only on HTTPS or on the local computer.
+
+The interface calls the service **IA da Nelcota** and never names the provider. Publish a privacy policy that says who processes messages and audio before opening the product to the public.
 
 ### Administrator chat
 
