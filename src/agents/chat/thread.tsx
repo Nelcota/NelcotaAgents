@@ -3,9 +3,8 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 
 import { lines, type Mood } from "../cast/mood";
-import { type Look, MAX_TASK, type Result } from "../model";
+import { interrupted, type Letter, type Look, type Result } from "../model";
 import { AgentPortrait } from "../portrait";
-import { insertInto } from "./functions";
 import type { Talk } from "./use-talk";
 
 const CELEBRATION_MS = 2800;
@@ -60,10 +59,36 @@ function Failure({ item, look, retry }: { item: Result; look: Look; retry: () =>
   return (
     <Acting look={look} mood="failed">
       <p role="alert">{item.output}</p>
-      <Button type="button" className="text-link" onClick={retry}>
-        Usar a mensagem de novo
-      </Button>
+      <div className="talk-again">
+        {item.output !== interrupted && <p>Esta tentativa não gastou mensagem.</p>}
+        <Button type="button" size="agent" onClick={retry}>
+          Tentar de novo
+        </Button>
+      </div>
     </Acting>
+  );
+}
+
+// What the person wrote afterwards stays in the field, so this message waits here.
+function Unsent({ letter, talk }: { letter: Letter; talk: Talk }) {
+  return (
+    <div className="talk-unsent">
+      <Asked>{letter.message}</Asked>
+      <p>
+        Não foi enviada.
+        <Button
+          type="button"
+          className="text-link"
+          disabled={talk.busy}
+          onClick={() => talk.resend(letter)}
+        >
+          Enviar de novo
+        </Button>
+        <Button type="button" className="text-link" onClick={() => talk.discard(letter)}>
+          Apagar
+        </Button>
+      </p>
+    </div>
   );
 }
 
@@ -73,8 +98,9 @@ function Reaction({ talk, look, last }: { talk: Talk; look: Look; last: Result |
   }
 
   if (last?.status === "failed") {
-    const retry = () =>
-      talk.setDraft((written) => insertInto(written, last.prompt).slice(0, MAX_TASK));
+    const retry = () => {
+      talk.retry(last.id).catch(reportError);
+    };
 
     return <Failure item={last} look={look} retry={retry} />;
   }
@@ -101,6 +127,9 @@ export function Thread({ talk, look, children }: ThreadProps) {
       {children}
       {sending !== undefined && <Asked>{sending}</Asked>}
       <Reaction talk={talk} look={look} last={last} />
+      {talk.unsent.map((letter) => (
+        <Unsent key={letter.messageId} letter={letter} talk={talk} />
+      ))}
       <div ref={end} />
     </div>
   );

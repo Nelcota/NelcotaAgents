@@ -1,4 +1,12 @@
-import { type FocusEvent, type ReactNode, type RefObject, useRef } from "react";
+import {
+  type FocusEvent,
+  type ReactNode,
+  type RefObject,
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+} from "react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -15,6 +23,7 @@ import { AgentPortrait } from "../agents/portrait";
 import { ArrowUp, Plus } from "../icons/navigation";
 import { Microphone } from "../icons/work";
 import { join } from "../voice/model";
+import { knowsVoice, VoiceNotice } from "../voice/notice";
 import { Recorder } from "../voice/recorder";
 import { useVoice, type Voice } from "../voice/use-voice";
 
@@ -56,6 +65,8 @@ type ComposerProps = {
   disabled?: boolean;
   submit?: () => void;
   speaking?: (on: boolean) => void;
+  // Something else is open and may be in front of this field.
+  covered?: boolean;
   error?: string;
   note?: ReactNode;
   suggestions?: readonly Suggestion[] | undefined;
@@ -139,7 +150,7 @@ function Speak({ disabled, speak }: { disabled: boolean; speak: () => void }) {
       type="button"
       disabled={disabled}
       aria-label="Falar"
-      title="Falar. A DeepSeek transcreve o áudio."
+      title="Falar. A IA da Nelcota transforma a sua voz em texto."
       onClick={speak}
     >
       <Microphone />
@@ -234,17 +245,41 @@ function tooLong(limit: number) {
   return `O texto passou de ${limit} caracteres, e o final da sua fala ficou de fora.`;
 }
 
-export function Composer(props: ComposerProps) {
-  const { draft, change, limit, locked = false, error, speaking, submit, children } = props;
-  const field = useRef<HTMLTextAreaElement>(null);
+// Nobody may be recorded by a microphone that left the screen.
+function useVisibleRecording(
+  field: RefObject<HTMLElement | null>,
+  listening: boolean,
+  interrupt: () => void,
+) {
+  const check = useEffectEvent(() => {
+    const element = field.current;
+    if (element !== null && getComputedStyle(element).visibility === "hidden") {
+      interrupt();
+    }
+  });
 
-  function insert(text: string) {
-    change(text.slice(0, limit));
-    requestAnimationFrame(() => {
-      field.current?.focus();
-      field.current?.setSelectionRange(text.length, text.length);
-    });
-  }
+  useEffect(() => {
+    if (!listening) {
+      return undefined;
+    }
+
+    const look = () => check();
+    look();
+    window.addEventListener("resize", look);
+
+    return () => window.removeEventListener("resize", look);
+  }, [listening]);
+}
+
+type Dictation = Pick<ComposerProps, "draft" | "limit" | "speaking" | "covered"> & {
+  dock: RefObject<HTMLElement | null>;
+  insert: (text: string) => void;
+  focusField: () => void;
+};
+
+function useDictation(options: Dictation) {
+  const { draft, limit, speaking, covered = false, dock, insert, focusField } = options;
+  const [asking, setAsking] = useState(false);
 
   function write(spoken: string) {
     const text = join(draft, spoken);
@@ -258,17 +293,69 @@ export function Composer(props: ComposerProps) {
 
   function cancel() {
     voice.cancel();
-    requestAnimationFrame(() => field.current?.focus());
+    requestAnimationFrame(focusField);
   }
+
+  // What was already understood stays in the field, and nothing else is transcribed.
+  function interrupt() {
+    const spoken = join(voice.words.said, voice.words.draft);
+    voice.cancel();
+    if (spoken !== "") {
+      voice.warn(write(spoken));
+    }
+  }
+
+  useVisibleRecording(dock, recording && covered, interrupt);
+
+  function speak() {
+    if (knowsVoice()) {
+      voice.start();
+
+      return;
+    }
+
+    setAsking(true);
+  }
+
+  function accept() {
+    setAsking(false);
+    voice.start();
+  }
+
+  function refuse() {
+    setAsking(false);
+    requestAnimationFrame(focusField);
+  }
+
+  return { voice, recording, asking, cancel, speak, accept, refuse };
+}
+
+export function Composer(props: ComposerProps) {
+  const { draft, change, limit, locked = false, error, submit, children } = props;
+  const dock = useRef<HTMLDivElement>(null);
+  const field = useRef<HTMLTextAreaElement>(null);
+
+  function insert(text: string) {
+    change(text.slice(0, limit));
+    requestAnimationFrame(() => {
+      field.current?.focus();
+      field.current?.setSelectionRange(text.length, text.length);
+    });
+  }
+
+  const focusField = () => field.current?.focus();
+  const dictation = useDictation({ ...props, dock, insert, focusField });
+  const { voice, recording, cancel } = dictation;
 
   // A notice about the microphone gives way to what the person does next.
   function moveOn(action: () => void) {
-    voice.dismiss();
+    voice.warn("");
     action();
   }
 
   return (
-    <div className="stage-dock">
+    <div ref={dock} className="stage-dock">
+      {dictation.asking && <VoiceNotice accept={dictation.accept} refuse={dictation.refuse} />}
       <Suggestions
         {...props}
         locked={locked || recording}
@@ -293,7 +380,7 @@ export function Composer(props: ComposerProps) {
             submit={() => moveOn(() => submit?.())}
             field={field}
             insert={insert}
-            speak={voice.start}
+            speak={dictation.speak}
           />
         )}
       </InputGroup>

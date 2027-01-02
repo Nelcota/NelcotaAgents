@@ -9,6 +9,7 @@ export const MAX_NAME = 42;
 export const MAX_INSTRUCTIONS = 1800;
 export const MAX_TASK = 2400;
 export const RUN_EXPIRY_MS = 120000;
+export const interrupted = "A resposta foi interrompida. Tente de novo.";
 // Flowers saved before the cast keep their look until the person changes it.
 export const design = z.discriminatedUnion("body", [castDesign, flowerDesign]);
 // ISO weekdays. An empty list means the agent only runs when asked.
@@ -29,7 +30,13 @@ export const definition = z.strictObject({
   time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
 });
 export const agentCommand = z.discriminatedUnion("action", [
-  z.strictObject({ action: z.literal("save"), id: z.uuid().optional(), values: definition }),
+  z.strictObject({
+    action: z.literal("save"),
+    id: z.uuid().optional(),
+    // Chosen by the browser for a new agent, so saving again finds it instead of adding another.
+    newId: z.uuid().optional(),
+    values: definition,
+  }),
   z.strictObject({ action: z.literal("pause"), id: z.uuid(), paused: z.boolean() }),
   z.strictObject({ action: z.literal("remove"), id: z.uuid() }),
   z.strictObject({
@@ -45,6 +52,7 @@ export const talkCommand = z.discriminatedUnion("action", [
   z.strictObject({ action: z.literal("read"), id: z.uuid() }),
   z.strictObject({ action: z.literal("renew"), id: z.uuid() }),
   z.strictObject({ action: z.literal("say"), id: z.uuid(), ...spoken }),
+  z.strictObject({ action: z.literal("retry"), id: z.uuid(), runId: z.uuid() }),
   z.strictObject({
     action: z.literal("begin"),
     model: z.enum(presets.map(({ name }) => name)),
@@ -56,6 +64,7 @@ export type Definition = z.infer<typeof definition>;
 export type Draft = z.infer<typeof draft>;
 export type Command = z.infer<typeof agentCommand>;
 export type TalkCommand = z.infer<typeof talkCommand>;
+export type Letter = Pick<Extract<TalkCommand, { action: "say" }>, "message" | "messageId">;
 export type Profile = Definition & {
   id: string;
   paused: boolean;

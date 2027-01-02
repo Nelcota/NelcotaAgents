@@ -28,7 +28,7 @@ export function useAgentAction() {
 
       done?.(reply);
     } catch {
-      setError("Falha na conexão. Atualize a página antes de tentar de novo.");
+      setError("Não deu para concluir. Confira a internet e tente de novo.");
     } finally {
       setPending(false);
     }

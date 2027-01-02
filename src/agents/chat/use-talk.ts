@@ -2,9 +2,8 @@ import { useNavigate, useRouter } from "@tanstack/react-router";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 
 import { converse } from "../actions";
-import { MAX_TASK, type Reply, type Result, type TalkCommand } from "../model";
+import type { Letter, Reply, Result, TalkCommand } from "../model";
 import type { Preset } from "../presets";
-import { insertInto } from "./functions";
 import { announce, arrivalOf, collect, forgetArrival } from "./outbox";
 
 const CHECK_MS = 3000;
@@ -109,8 +108,6 @@ function useArrival() {
   };
 }
 
-type Letter = Pick<Extract<TalkCommand, { action: "say" }>, "message" | "messageId">;
-
 function commandFor({ id, begin }: Pick<Options, "id" | "begin">, letter: Letter) {
   if (id !== undefined) {
     return { action: "say", id, ...letter } as const;
@@ -141,34 +138,55 @@ function useLetter() {
 
 type Target = Pick<Options, "id" | "begin" | "written"> & {
   talk: ReturnType<typeof useMessages>;
-  arrivedRun: string | undefined;
+  arrived: ReturnType<typeof arrivalOf>;
 };
 
-function useSending({ id, begin, written, talk, arrivedRun }: Target) {
-  const [draft, setDraft] = useState(written);
+function useSending({ id, begin, written, talk, arrived }: Target) {
+  const [draft, setDraft] = useState(arrived?.draft ?? written);
   const [sending, setSending] = useState<string>();
-  const [fresh, setFresh] = useState(arrivedRun);
+  const [unsent, setUnsent] = useState(arrived?.unsent ?? []);
+  const [fresh, setFresh] = useState(arrived?.runId);
   const arrive = useArrival();
   const { write, settle } = useLetter();
-  const latest = useRef(draft);
+  const latest = useRef({ draft, unsent });
   useEffect(() => {
-    latest.current = draft;
-  }, [draft]);
+    latest.current = { draft, unsent };
+  }, [draft, unsent]);
 
-  async function deliver(text: string) {
-    const command = commandFor({ id, begin }, write(text));
+  function discard({ messageId }: Letter) {
+    setUnsent((letters) => letters.filter((letter) => letter.messageId !== messageId));
+  }
+
+  // The text goes back to the field only if nothing was written there in the meantime.
+  function keep(letter: Letter, again: boolean) {
+    if (!again && latest.current.draft.trim() === "") {
+      setDraft(letter.message);
+
+      return;
+    }
+
+    setUnsent((letters) => [...letters, letter]);
+  }
+
+  async function deliver(text: string, kept?: Letter) {
+    const letter = kept ?? write(text);
+    const command = commandFor({ id, begin }, letter);
     if (command === undefined) {
       return;
     }
 
     talk.setError("");
-    setDraft("");
+    if (kept === undefined) {
+      setDraft("");
+    }
+
+    discard(letter);
     setSending(text);
     const reply = await ask(command);
     if (!reply.ok) {
       talk.setError(reply.error);
       setSending(undefined);
-      setDraft((typed) => (typed === "" ? text : insertInto(text, typed).slice(0, MAX_TASK)));
+      keep(letter, kept !== undefined);
 
       return;
     }
@@ -178,7 +196,7 @@ function useSending({ id, begin, written, talk, arrivedRun }: Target) {
     if (id === undefined) {
       const results = answer.ok ? (answer.results ?? []) : [];
       const { id: born, runId } = reply;
-      await arrive(() => ({ id: born, results, runId, draft: latest.current }));
+      await arrive(() => ({ id: born, results, runId, ...latest.current }));
 
       return;
     }
@@ -192,26 +210,63 @@ function useSending({ id, begin, written, talk, arrivedRun }: Target) {
     setSending(undefined);
   }
 
-  return { draft, setDraft, sending, fresh, setFresh, deliver, settle };
+  return { draft, setDraft, sending, unsent, discard, fresh, setFresh, deliver, settle };
+}
+
+// The same question runs again in its place, instead of appearing twice.
+function useRetry(
+  id: string | undefined,
+  talk: ReturnType<typeof useMessages>,
+  setFresh: (runId: string) => void,
+) {
+  const [retrying, setRetrying] = useState(false);
+
+  async function again(runId: string) {
+    if (id === undefined) {
+      return;
+    }
+
+    setRetrying(true);
+    talk.setError("");
+    const reply = await ask({ action: "retry", id, runId });
+    talk.receive(await ask({ action: "read", id }));
+    setRetrying(false);
+    if (!reply.ok) {
+      talk.setError(reply.error);
+
+      return;
+    }
+
+    setFresh(runId);
+  }
+
+  return { retrying, again };
 }
 
 export function useTalk({ id, model, begin, available, written }: Options) {
   const [arrived] = useState(() => arrivalOf(id));
   const talk = useMessages({ id, available, first: arrived?.results });
-  const message = useSending({
-    id,
-    begin,
-    written: arrived?.draft ?? written,
-    talk,
-    arrivedRun: arrived?.runId,
-  });
+  const message = useSending({ id, begin, written, talk, arrived });
   const [renewing, setRenewing] = useState(false);
-  const busy = message.sending !== undefined || talk.waiting;
+  const attempt = useRetry(id, talk, message.setFresh);
+  const busy = message.sending !== undefined || talk.waiting || attempt.retrying;
   const count = talk.messages?.length ?? 0;
 
   function send(text = message.draft) {
     if (text.trim() !== "" && !busy && !renewing) {
       message.deliver(text.trim()).catch(reportError);
+    }
+  }
+
+  function resend(letter: Letter) {
+    if (!busy && !renewing) {
+      message.deliver(letter.message, letter).catch(reportError);
+    }
+  }
+
+  async function retry(runId: string) {
+    if (!busy && !renewing) {
+      await attempt.again(runId);
     }
   }
 
@@ -248,9 +303,11 @@ export function useTalk({ id, model, begin, available, written }: Options) {
     ...message,
     busy,
     renewing,
-    started: busy || count > 0,
+    started: busy || count > 0 || message.unsent.length > 0,
     born: arrived !== undefined && count === 1,
     send,
+    resend,
+    retry,
     renew,
   };
 }

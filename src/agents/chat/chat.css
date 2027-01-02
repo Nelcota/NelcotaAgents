@@ -156,6 +156,23 @@
   background: var(--row-active);
   white-space: pre-wrap;
 }
+.talk-unsent {
+  display: grid;
+  justify-items: end;
+  gap: 4px;
+}
+.talk-unsent > .talk-asked {
+  color: var(--soft);
+}
+.talk-unsent > p:last-child {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0 14px;
+  font-size: 0.875rem;
+  color: var(--soft);
+}
 .talk-answer {
   display: grid;
   grid-template-columns: 34px minmax(0, 1fr);
@@ -192,6 +209,11 @@
 }
 .talk-acting [role="alert"] {
   color: var(--error);
+}
+.talk-again {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
 }
 .talk-born {
   display: flex;
