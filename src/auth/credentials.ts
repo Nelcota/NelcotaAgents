@@ -29,4 +29,12 @@ export const resetToken = z
   .length(24)
   .regex(/^[a-zA-Z0-9]+$/);
 export const resetRequest = z.strictObject({ token: resetToken, newPassword: passwordSchema });
+export const resetLinkRequest = z.strictObject({ token: resetToken });
+export const MAX_CONFIRMATION = 1024;
+export const confirmationToken = z
+  .string()
+  .max(MAX_CONFIRMATION)
+  .regex(/^[\w-]+\.[\w-]+\.[\w-]+$/);
+export const confirmationRequest = z.strictObject({ token: confirmationToken });
 export const RESET_MINUTES = 15;
+export const CONFIRMATION_MINUTES = 60;

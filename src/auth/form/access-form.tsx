@@ -5,7 +5,7 @@ import { FieldSet } from "@/components/ui/field";
 
 import { ArrowRight, LogOut } from "../../icons/navigation";
 import { CredentialsFields } from "./credentials-fields";
-import { Notice } from "./notice";
+import { Result } from "./result";
 import type { Mode } from "./submission";
 import { useAccess } from "./use-access";
 
@@ -87,24 +87,24 @@ function ModeSwitch({
 type AccessFormProps = { initial: Mode; email: string | null; token: string };
 
 export function AccessForm({ email, token, initial }: AccessFormProps) {
-  const { mode, change, onSubmit, pending, disabled, form, problem, clear, notice } = useAccess(
-    initial,
-    token,
-  );
+  const { mode, change, onSubmit, pending, disabled, form, problem, clear, result, address } =
+    useAccess(initial, token);
   const { title, detail, action, busy } = copy[mode];
 
   function recover(event: MouseEvent<HTMLButtonElement>) {
     change("recover", event);
   }
 
-  if (notice !== null) {
-    return <Notice kind={notice} request={recover} />;
+  if (result !== null) {
+    return <Result kind={result} email={address} request={recover} />;
   }
 
   return (
     <section aria-labelledby="title" data-mode={mode}>
       <title>{`${title} · Nelcota Agents`}</title>
-      <h1 id="title">{title}</h1>
+      <h1 id="title" tabIndex={-1}>
+        {title}
+      </h1>
       <p className="detail">{email ?? detail}</p>
       <form
         method="post"

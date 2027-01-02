@@ -194,9 +194,7 @@ function PasswordField({
         </p>
       )}
       {name === "next" && error === undefined && (
-        <p id="password-length">
-          Use de {MIN_PASSWORD} a {MAX_PASSWORD} caracteres.
-        </p>
+        <p id="password-length">Use pelo menos {MIN_PASSWORD} caracteres.</p>
       )}
     </Field>
   );

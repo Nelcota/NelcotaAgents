@@ -29,6 +29,28 @@
   rotate: 9deg;
 }
 
+.hands[data-pose="apart"] .hand-left {
+  translate: -17% -10%;
+  rotate: 14deg;
+}
+.hands[data-pose="apart"] .hand-right {
+  translate: 17% -86%;
+  rotate: 3deg;
+}
+.hands:is([data-pose="shrug"], [data-pose="limp"]) .hand {
+  --pose-center: -42%;
+  translate: 0 var(--pose-center);
+  rotate: none;
+}
+.hands[data-pose="shrug"] .hand {
+  --pose-center: -30%;
+}
+/* The same picture, mirrored, makes the other hand. */
+.hands:is([data-pose="shrug"], [data-pose="limp"]) .hand-right {
+  transform-origin: center;
+  scale: -1 1;
+}
+
 @media (max-width: 800px) {
   .hands {
     position: relative;
@@ -47,6 +69,12 @@
   }
   .hand-right {
     left: 49.8%;
+  }
+  .hands:is([data-pose="shrug"], [data-pose="limp"]) .hand-left {
+    right: 52%;
+  }
+  .hands:is([data-pose="shrug"], [data-pose="limp"]) .hand-right {
+    left: 52%;
   }
 }
 @media (max-width: 800px) and (max-height: 740px) {

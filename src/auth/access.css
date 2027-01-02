@@ -323,13 +323,16 @@ button:disabled {
   color: var(--error);
   font-size: var(--tiny-size);
 }
-.fallback {
-  padding: var(--pad);
+.whole-word {
+  white-space: nowrap;
 }
-.fallback a {
-  display: inline-block;
-  margin-top: 24px;
-  color: var(--accent);
+.resend {
+  text-align: center;
+  font-size: var(--tiny-size);
+  color: var(--soft);
+}
+.resend output {
+  display: block;
 }
 @media (max-width: 800px) {
   .access {

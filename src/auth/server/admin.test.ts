@@ -7,62 +7,38 @@ import { quotaDay } from "../../agents/quota.server";
 import type { Database } from "../../database/client.server";
 import { usage } from "../../database/schema/agents";
 import * as tables from "../../database/schema/auth";
-import { createTestDatabase } from "../../database/test-database";
-import { createAuth } from "./auth.server";
+import { account, baseURL, getCookie, openAuth } from "./auth-sample";
 import { readPanel } from "./panel.server";
 
-const baseURL = "http://localhost:3000";
-const account = { name: "Tester", email: "test@example.com", password: "A test password" };
-let address = 0;
-let fixture: Awaited<ReturnType<typeof createTestDatabase>> | undefined;
+let access: Awaited<ReturnType<typeof openAuth>>;
 let database: Database;
-let auth: ReturnType<typeof createAuth>;
+let auth: (typeof access)["auth"];
+let post: (typeof access)["post"];
+let session: (typeof access)["session"];
+let register: (typeof access)["register"];
 
 beforeEach(async () => {
-  address += 1;
-  fixture = await createTestDatabase();
-  database = fixture.database;
-  auth = createAuth({
-    database,
-    baseURL,
-    secret: crypto.randomUUID(),
-    deliver: () => Promise.resolve(),
-  });
+  access = await openAuth();
+  ({ database, auth, post, session, register } = access);
 });
 
 afterEach(async () => {
-  await fixture?.close();
-  fixture = undefined;
+  await access.close();
 });
 
-function post(path: string, body: unknown, cookie = "", origin = baseURL) {
-  return auth.handler(
-    new Request(`${baseURL}/api/auth/${path}`, {
-      method: "POST",
-      headers: {
-        origin,
-        cookie,
-        "x-client-ip": `192.0.2.${address}`,
-        "content-type": "application/json",
-      },
-      body: JSON.stringify(body),
-    }),
-  );
-}
-
-function session(cookie: string) {
-  return auth.api.getSession({ headers: new Headers({ cookie }) });
+function setConfirmed(email: string, emailVerified: boolean) {
+  return database.update(tables.user).set({ emailVerified }).where(eq(tables.user.email, email));
 }
 
 async function adminFixture() {
-  const cookie = getCookie(await post("sign-up/email", account));
+  const cookie = await register();
   const [admin] = await database
     .update(tables.user)
-    .set({ role: "admin", emailVerified: true })
+    .set({ role: "admin" })
     .where(eq(tables.user.email, account.email))
     .returning({ id: tables.user.id });
   const member = { ...account, email: "other@example.org" };
-  const memberCookie = getCookie(await post("sign-up/email", member));
+  const memberCookie = await register(member);
   const actor = await session(memberCookie);
   if (admin === undefined || actor === null) {
     throw new Error("Missing test account");
@@ -75,19 +51,6 @@ async function adminFixture() {
     memberCookie,
     headers: new Headers({ cookie, origin: baseURL }),
   };
-}
-
-function getCookie(response: Response) {
-  const cookie = response.headers.getSetCookie().find((value) => value.includes("session_token="));
-
-  if (cookie === undefined) {
-    throw new Error("Expected a session cookie");
-  }
-
-  expect(cookie).toMatch(/HttpOnly/i);
-  expect(cookie).toMatch(/SameSite=Lax/i);
-
-  return cookie.split(";")[0] ?? "";
 }
 
 test("only administrators can see the directory or manage accounts", async () => {
@@ -160,6 +123,7 @@ test("daily consumption lists only accounts using quota in descending order", as
 
 test("filters account access and displays live counts", async () => {
   const { headers, member } = await adminFixture();
+  await setConfirmed(member.email, false);
   const panel = await readPanel(auth, headers, database, { busca: member.email });
   expect(panel?.directory?.rows[0]).toMatchObject({ admin: false, sessions: 1, agents: 0 });
   expect(
@@ -174,6 +138,7 @@ test("filters account access and displays live counts", async () => {
 });
 test("admin search, blocking and unblocking affect only the selected member", async () => {
   const { headers, member, memberId: userId, memberCookie } = await adminFixture();
+  await setConfirmed(member.email, false);
   const panel = await readPanel(auth, headers, database, {
     busca: "OTHER@",
     situacao: "pendentes",
@@ -194,6 +159,7 @@ test("admin search, blocking and unblocking affect only the selected member", as
   expect((await applyUserAction(auth, headers, { userId, action: "unblock" }, database)).ok).toBe(
     true,
   );
+  await setConfirmed(member.email, true);
   expect((await post("sign-in/email", member)).ok).toBe(true);
 });
 
