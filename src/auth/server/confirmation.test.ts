@@ -72,7 +72,8 @@ test("a changed or expired link fails even with the right password", async () =>
   await access.post("sign-up/email", account);
   const token = access.lastLink("confirmation").hash.slice(1);
   const { password } = account;
-  expect((await access.post("check-confirmation-link", { token })).status).toBe(200);
+  const check = await access.post("check-confirmation-link", { token });
+  expect(await check.json()).toEqual({ email: account.email });
   expect((await access.post("confirm-email", { token: `${token}x`, password })).status).toBe(400);
   expect((await access.post("confirm-email", { token: "not a link", password })).status).toBe(400);
   setSystemTime(new Date(Date.now() + (CONFIRMATION_MINUTES + 1) * 60000));
@@ -108,6 +109,25 @@ test("asking for another link answers the same for unknown, waiting and confirme
   expect(new Set(answers).size).toBe(1);
   expect(access.deliveries).toHaveLength(2);
   expect((await access.post("send-verification-email", { email: account.email })).status).toBe(429);
+});
+
+test("with the mail service down, a waiting address answers like any other", async () => {
+  await access.close();
+  access = await openAuth({ mailIsDown: true });
+  await access.post("sign-up/email", account);
+  const waiting = await access.post("send-verification-email", { email: account.email });
+  const unknown = await access.post("send-verification-email", { email: "no@example.org" });
+  expect(waiting.status).toBe(200);
+  expect(await waiting.text()).toBe(await unknown.text());
+});
+
+test("a blocked person cannot confirm or get a session", async () => {
+  await access.post("sign-up/email", account);
+  await access.database.update(tables.user).set({ banned: true });
+  const token = access.lastLink("confirmation").hash.slice(1);
+  const response = await access.post("confirm-email", { token, password: account.password });
+  expect(response.status).toBe(403);
+  expect(response.headers.getSetCookie()).toHaveLength(0);
 });
 
 test("a blocked person cannot sign in after confirming", async () => {

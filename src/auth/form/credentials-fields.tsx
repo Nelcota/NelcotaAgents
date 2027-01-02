@@ -39,6 +39,22 @@ function EmailField({ problem }: { problem: AccessProblem }) {
   );
 }
 
+// Password managers need the account name to offer the right password.
+export function AccountName({ email }: { email: string }) {
+  return (
+    <input
+      id="account-name"
+      className="visually-hidden"
+      type="email"
+      autoComplete="username"
+      value={email}
+      readOnly
+      tabIndex={-1}
+      aria-hidden="true"
+    />
+  );
+}
+
 type FieldProps = {
   mode: Mode;
   problem: AccessProblem;

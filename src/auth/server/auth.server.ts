@@ -67,6 +67,14 @@ const pretendNewUser: SignUpAnswer = ({ coreFields, additionalFields, id }) => (
   id,
 });
 
+// Asking for another link waits for the delivery in the library. A slow or failed one would then
+// tell apart the addresses that are waiting for confirmation from all the others.
+function deliverApart(deliver: Deliver, message: Message) {
+  deliver(message).catch(() => console.error("Confirmation email failed"));
+
+  return Promise.resolve();
+}
+
 async function markConfirmed(database: Database, userId: string) {
   await database.update(tables.user).set({ emailVerified: true }).where(eq(tables.user.id, userId));
 }
@@ -111,7 +119,7 @@ export function createAuth({ database, baseURL, secret, deliver }: AuthOptions) 
       autoSignInAfterVerification: false,
       expiresIn: CONFIRMATION_MINUTES * 60,
       sendVerificationEmail: ({ user, token }) =>
-        deliver({
+        deliverApart(deliver, {
           kind: "confirmation",
           to: user.email,
           url: linkTo("/confirmar-email", baseURL, token),

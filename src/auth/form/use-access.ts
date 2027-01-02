@@ -9,44 +9,9 @@ import {
   useState,
 } from "react";
 
-import { confirmationToken, resetToken } from "../credentials";
 import { submitAccess } from "./actions";
-import type { ResultKind } from "./result";
+import { endings, resultOf } from "./outcome";
 import { type AccessProblem, type Mode, prepareSubmission } from "./submission";
-
-// Signing in and out leave the page instead of ending in a message.
-const endings: Record<Mode, ResultKind | null> = {
-  recover: "recover",
-  reset: "reset",
-  register: "register",
-  login: null,
-  account: null,
-  confirm: null,
-};
-
-function resultOf(
-  mode: Mode,
-  token: string,
-  problem: AccessProblem,
-  success: boolean,
-): ResultKind | null {
-  if (mode === "reset" && !resetToken.safeParse(token).success) {
-    return "invalid";
-  }
-
-  if (mode === "confirm" && !confirmationToken.safeParse(token).success) {
-    return "expired";
-  }
-
-  switch (problem?.field) {
-    case "token":
-      return mode === "confirm" ? "expired" : "invalid";
-    case "confirmation":
-      return "unconfirmed";
-    default:
-      return success ? endings[mode] : null;
-  }
-}
 
 function useFormFocus(panel: Mode | "result", problem: AccessProblem) {
   const form = useRef<HTMLFormElement>(null);

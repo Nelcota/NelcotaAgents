@@ -11,20 +11,22 @@ type AccessLinkProps = { purpose: keyof typeof checks; token: string | null };
 export function AccessLink({ purpose, token }: AccessLinkProps) {
   const { answer, retry } = useLink(token, checks[purpose]);
 
-  if (answer === "checking" || typeof answer === "object") {
+  if (answer === null || answer.kind === "problem") {
     return (
       <Frame>
-        <PendingLink problem={answer === "checking" ? null : answer.message} retry={retry} />
+        <PendingLink problem={answer?.message ?? null} retry={retry} />
       </Frame>
     );
   }
+
+  const accepted = answer.kind === "accepted";
 
   // The form answers a missing token with the invalid link notice and the way to get another.
   return (
     <Frame>
       <AccessForm
-        email={null}
-        token={answer === "accepted" ? (token ?? "") : ""}
+        email={accepted ? answer.email : null}
+        token={accepted ? (token ?? "") : ""}
         initial={purpose}
       />
     </Frame>

@@ -36,6 +36,7 @@ export const confirmationToken = z
   .max(MAX_CONFIRMATION)
   .regex(/^[\w-]+\.[\w-]+\.[\w-]+$/);
 export const confirmationLinkRequest = z.strictObject({ token: confirmationToken });
+export const confirmationLinkAnswer = z.object({ email: emailSchema });
 export const confirmationRequest = z.strictObject({
   token: confirmationToken,
   password: passwordSchema,

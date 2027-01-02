@@ -23,7 +23,7 @@ const registration = z.strictObject({ ...sessionFields, name });
 const login = z.strictObject({ ...sessionFields, name: name.optional() });
 
 const submissions = new Map<string, { schema: z.ZodType; max: number }>([
-  ["/sign-up/email", { schema: registration, max: 10 }],
+  ["/sign-up/email", { schema: registration, max: 3 }],
   ["/sign-in/email", { schema: login, max: 10 }],
   ["/request-password-reset", { schema: recoveryRequest, max: 3 }],
   ["/check-reset-link", { schema: resetLinkRequest, max: 10 }],

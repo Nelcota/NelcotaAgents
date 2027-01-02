@@ -48,9 +48,9 @@ const checkConfirmationLink = createAuthEndpoint(
   "/check-confirmation-link",
   { method: "POST", body: confirmationLinkRequest },
   async (ctx) => {
-    await readConfirmation(ctx.body.token, ctx.context.secret);
+    const { email } = await readConfirmation(ctx.body.token, ctx.context.secret);
 
-    return ctx.json({ status: true });
+    return ctx.json({ email });
   },
 );
 

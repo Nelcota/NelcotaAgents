@@ -7,7 +7,7 @@ type Check = (token: string, signal: AbortSignal) => Promise<LinkAnswer>;
 
 // The token lives in the address fragment, which only exists after the page loads in the browser.
 export function useLink(token: string | null, check: Check) {
-  const [answer, setAnswer] = useState<LinkAnswer | "checking">("checking");
+  const [answer, setAnswer] = useState<LinkAnswer | null>(null);
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
@@ -25,13 +25,13 @@ export function useLink(token: string | null, check: Check) {
 
     check(token, leaving.signal)
       .then(settle)
-      .catch((reason: unknown) => settle({ message: requestFailure(reason) }));
+      .catch((reason: unknown) => settle({ kind: "problem", message: requestFailure(reason) }));
 
     return () => leaving.abort();
   }, [token, check, attempt]);
 
   function retry() {
-    setAnswer("checking");
+    setAnswer(null);
     setAttempt(attempt + 1);
   }
 
