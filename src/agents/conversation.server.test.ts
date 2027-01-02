@@ -5,37 +5,13 @@ import { eq, sql } from "drizzle-orm";
 import type { complete } from "../assistant/deepseek.server";
 import { agents, executions } from "../database/schema/agents";
 import { user } from "../database/schema/auth";
-import { createTestDatabase } from "../database/test-database";
 import { starter } from "./cast/design";
 import { readTalk, renewTalk } from "./conversation.server";
-import { MAX_AGENTS, talkCommand } from "./model";
+import { MAX_AGENTS, speech } from "./model";
 import { remaining } from "./quota.server";
 import { listAgents } from "./repository.server";
 import { beginTalk, execute, retryTalk } from "./runner.server";
-
-type Heard = Parameters<typeof complete>;
-
-function createConfig(fields: { personal?: number } = {}) {
-  const heard: { input: Heard[0]; persona: Heard[3] }[] = [];
-  const respond: typeof complete = (input, _key, _send, persona) => {
-    heard.push({ input, persona });
-
-    return Promise.resolve({ ok: true, answer: `Answer ${heard.length}`, truncated: false });
-  };
-
-  return { heard, config: { key: "test-only", personal: 20, project: 50, respond, ...fields } };
-}
-
-async function fixture() {
-  const context = await createTestDatabase();
-  await context.database
-    .insert(user)
-    .values(["first", "second"].map((id) => ({ id, email: id + "@example.org", name: id })));
-
-  return context;
-}
-
-const hello = { model: "Lume", message: "Sell coffee", messageId: crypto.randomUUID() } as const;
+import { createConfig, fixture, hello } from "./talk-sample";
 
 test("the first message turns a model into an agent that already answers", async () => {
   const { database: db, close } = await fixture();
@@ -360,7 +336,7 @@ test("messages must exist and models must be known", () => {
   const id = crypto.randomUUID();
   const said = { action: "say", id, message: "Hi", messageId: id };
   const begun = { action: "begin", model: "Lume", message: "Hi", messageId: id };
-  expect([said, begun].every((command) => talkCommand.safeParse(command).success)).toBe(true);
+  expect([said, begun].every((command) => speech.safeParse(command).success)).toBe(true);
 
   const refused = [
     { ...said, message: "   " },
@@ -371,5 +347,5 @@ test("messages must exist and models must be known", () => {
     { ...begun, message: "a".repeat(2401) },
     { action: "read", id, owner: "first" },
   ];
-  expect(refused.filter((command) => talkCommand.safeParse(command).success)).toEqual([]);
+  expect(refused.filter((command) => speech.safeParse(command).success)).toEqual([]);
 });

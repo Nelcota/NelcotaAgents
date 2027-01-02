@@ -14,6 +14,7 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 
+import type { Attachment } from "../../agents/attachment";
 import type { StoredLook } from "../../agents/flower/stored";
 import { user } from "./auth";
 
@@ -66,6 +67,27 @@ export const executions = pgTable(
     index("agent_execution_idx").on(row.agentId, row.started),
     index("execution_time_idx").on(row.started),
     uniqueIndex("agent_execution_message_idx").on(row.agentId, row.messageId),
+  ],
+);
+
+// What the person sent with a message. It leaves together with the agent.
+export const attachments = pgTable(
+  "agent_attachment",
+  {
+    executionId: uuid("execution_id")
+      .notNull()
+      .references(() => executions.id, { onDelete: "cascade" }),
+    position: smallint().notNull(),
+    kind: text().$type<Attachment["kind"]>().notNull(),
+    name: text().notNull(),
+    // The text of a document, or a photo in Base64, as the AI receives it.
+    content: text().notNull(),
+    preview: text(),
+  },
+  (row) => [
+    primaryKey({ columns: [row.executionId, row.position] }),
+    check("agent_attachment_kind", sql`${row.kind} in ('photo','document')`),
+    check("agent_attachment_position", sql`${row.position} between 0 and 2`),
   ],
 );
 

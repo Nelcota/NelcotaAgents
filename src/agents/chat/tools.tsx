@@ -8,10 +8,8 @@ import {
 } from "@/components/ui/dropdown-menu";
 
 import { ChevronDown } from "../../icons/navigation";
-import { Spark } from "../../icons/work";
 import { AgentPortrait } from "../portrait";
 import { type Preset, presets } from "../presets";
-import type { AgentFunction } from "./functions";
 
 function Tool({
   label,
@@ -37,27 +35,6 @@ function Tool({
         {children}
       </DropdownMenuContent>
     </DropdownMenu>
-  );
-}
-
-type FunctionsProps = { functions: readonly AgentFunction[]; choose: (text: string) => void };
-
-export function FunctionsTool({ functions, choose }: FunctionsProps) {
-  const label = (
-    <>
-      <Spark />
-      <span>Funções</span>
-    </>
-  );
-
-  return (
-    <Tool title="Funções" label={label}>
-      {functions.map(({ label: name, text }) => (
-        <DropdownMenuItem key={name} onSelect={() => choose(text)}>
-          <Spark /> {name}
-        </DropdownMenuItem>
-      ))}
-    </Tool>
   );
 }
 

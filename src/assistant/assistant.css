@@ -159,7 +159,10 @@
   max-height: min(180px, 23dvh);
 }
 .chat-input textarea::placeholder {
+  overflow: hidden;
   color: var(--faint);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .chat-input button {
   display: grid;

@@ -105,3 +105,79 @@ test("only a same-origin admin with a server key can use the assistant", async (
   expect(burst.filter((result) => result.ok)).toHaveLength(10);
   expect(calls).toBe(10);
 });
+
+function stream(parts: readonly string[]) {
+  const encoder = new TextEncoder();
+
+  return new Response(
+    new ReadableStream({
+      start(controller) {
+        for (const part of parts) {
+          controller.enqueue(encoder.encode(part));
+        }
+
+        controller.close();
+      },
+    }),
+  );
+}
+
+async function listen(parts: readonly string[]) {
+  const written: string[] = [];
+  const live = {
+    signal: new AbortController().signal,
+    write: (text: string) => written.push(text),
+  };
+  const result = await complete({ ...input, live }, "test-only", () =>
+    Promise.resolve(stream(parts)),
+  );
+
+  return { written, result };
+}
+
+const line = (content: string, ending: string | null = null) =>
+  `data: ${JSON.stringify({ choices: [{ delta: { content }, finish_reason: ending }] })}\n\n`;
+
+test("a live answer is delivered in parts, even when a line is cut in the middle", async () => {
+  const whole =
+    ": keep-alive\n\n" + line("Olá, ") + line("você") + line("", "stop") + "data: [DONE]\n\n";
+  const { written, result } = await listen([
+    whole.slice(0, 60),
+    whole.slice(60, 61),
+    whole.slice(61),
+  ]);
+  expect(written).toEqual(["Olá, ", "você"]);
+  expect(result).toEqual({ ok: true, answer: "Olá, você", truncated: false });
+});
+
+test("a live answer without an ending, or broken, is a failure and not a short answer", async () => {
+  const cut = await listen([line("Half")]);
+  const broken = await listen([line("Half"), "data: {oops\n\n"]);
+  expect([cut.result.ok, broken.result.ok]).toEqual([false, false]);
+});
+
+test("photos and documents go along with their question", async () => {
+  let request: Request | undefined;
+  const files = [
+    { kind: "photo", name: "a.jpg", content: "/9j/AA" },
+    { kind: "document", name: "b.txt", content: "Price list" },
+  ] as const;
+  await complete({ question: "Compare", files, history: [] }, "test-only", (outbound) => {
+    request = outbound;
+
+    return Promise.resolve(Response.json({}));
+  });
+  expect(await request?.json()).toMatchObject({
+    messages: [
+      { role: "system" },
+      {
+        role: "user",
+        content: [
+          { type: "image_url", image_url: { url: "data:image/jpeg;base64,/9j/AA" } },
+          { type: "text", text: 'Arquivo "b.txt":\nPrice list' },
+          { type: "text", text: "Compare" },
+        ],
+      },
+    ],
+  });
+});

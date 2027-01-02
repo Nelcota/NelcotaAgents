@@ -81,6 +81,12 @@ Opening an agent opens its conversation. The first message to a model creates th
 
 The provider receives up to six previous exchanges of the current conversation. Scheduled reports are left out. **Nova conversa** starts a new context and keeps the earlier runs in the history.
 
+The answer arrives little by little. Whoever closes the page does not stop it: the server finishes and saves the answer. **Parar** ends it, keeps what was written and spends the message. One web process can stop only the answers that it writes; for another process, the run is closed and the text in progress is discarded. Keep one web process, or send each person to the same one.
+
+#### Photos and files
+
+Each message takes up to three photos or documents. The browser prepares them: a photo becomes a JPEG of up to 1,568 pixels without its location, and a PDF or a text file (`.txt`, `.md`, `.csv`, `.json`) is sent as text, up to 40,000 characters. A PDF made only of images and Word files are refused with an explanation. The content goes to the AI together with the message and with the next questions, up to four photos and 80,000 characters, and stays in `agent_attachment` until the agent is deleted. After ten failed messages with files in a day, new files are refused until the next day.
+
 ### Voice input
 
 The microphone in the message box records in the browser and never sends a message by itself. Speech is cut at the pauses, converted to 16 kHz WAV and sent to the DeepSeek speech to text endpoint through a same-origin server function. The current stretch is sent again while it grows, so the text can follow the voice. A recording lasts up to two minutes.

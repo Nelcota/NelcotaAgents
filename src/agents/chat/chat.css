@@ -7,9 +7,9 @@
   --dock: 43rem;
   position: relative;
   display: grid;
-  grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
+  grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr);
   height: 100%;
-  min-height: 420px;
+  min-height: 320px;
   color: var(--text);
 }
 .talk[data-tuning] {
@@ -17,35 +17,41 @@
   column-gap: var(--panel-pad);
 }
 .talk > .stage-dock {
-  grid-area: 2 / 1;
+  grid-area: 3 / 1;
 }
 .talk-body {
-  grid-area: 1 / 1;
+  grid-area: 2 / 1;
   overflow-y: auto;
   scrollbar-width: thin;
   scrollbar-color: var(--tag) transparent;
-  padding-block: 56px 20px;
+  overflow-x: clip;
+  margin-inline: -10px;
+  padding: 12px 10px 20px;
 }
 .talk-bar {
-  position: absolute;
-  z-index: 1;
-  top: 10px;
-  right: 0;
+  grid-area: 1 / 1;
   display: flex;
+  align-items: center;
+  justify-content: flex-end;
   gap: 2px;
-}
-.talk[data-tuning] .talk-bar {
-  right: calc(280px + var(--panel-pad));
+  min-height: 56px;
+  margin-inline: -12px;
 }
 .talk-bar button {
   display: flex;
+  flex: none;
   align-items: center;
   gap: 7px;
-  min-height: 40px;
+  min-height: 44px;
   padding-inline: 12px;
   border-radius: 10px;
-  background: var(--bg);
   color: var(--soft);
+}
+.talk-bar .talk-routine-news {
+  flex: 0 1 auto;
+  margin-right: auto;
+  text-align: left;
+  color: var(--faint);
 }
 .talk-bar .glyph {
   width: 16px;
@@ -143,9 +149,13 @@
   color: var(--faint);
   text-align: left;
 }
-.talk-thread {
+.talk-thread,
+.talk-exchange {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 22px;
+}
+.talk-thread {
   font-size: 0.9375rem;
 }
 .talk-asked {
@@ -154,7 +164,105 @@
   padding: 11px 16px;
   border-radius: 20px 20px 6px;
   background: var(--row-active);
+  overflow-wrap: anywhere;
+}
+.talk-asked > p {
   white-space: pre-wrap;
+}
+.talk-files {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.talk-files li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: min(100%, 15rem);
+  min-height: 44px;
+  color: var(--soft);
+  font-size: 0.875rem;
+}
+.talk-files li > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.talk-files img {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 9px;
+  object-fit: cover;
+}
+.talk-files .glyph {
+  flex: none;
+  width: 20px;
+  height: 20px;
+}
+.talk-asked .talk-files {
+  margin-bottom: 8px;
+}
+.chat-input:has(> .talk-files) {
+  flex-wrap: wrap;
+}
+.chat-input > .talk-files {
+  flex: 0 0 100%;
+  min-width: 0;
+  padding: 6px 6px 2px;
+}
+.chat-input .talk-files li {
+  padding-left: 4px;
+  border-radius: 12px;
+  background: var(--row-active);
+}
+.chat-input .talk-files li > .glyph {
+  margin-left: 8px;
+}
+.chat-input .talk-files .glyph {
+  width: 16px;
+  height: 16px;
+}
+.chat-input .talk-files .talk-reading {
+  padding-inline: 14px;
+}
+.talk-missed {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0 12px;
+  margin-top: -14px;
+  color: var(--soft);
+  font-size: 0.875rem;
+}
+.talk-small {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  margin-inline: -10px;
+  padding-inline: 10px;
+  border-radius: 10px;
+  color: var(--faint);
+  font-size: 0.875rem;
+}
+.talk-small .glyph {
+  width: 15px;
+  height: 15px;
+}
+.talk-news {
+  position: sticky;
+  bottom: -8px;
+  justify-self: center;
+  min-height: 44px;
+  padding-inline: 18px;
+  border-radius: var(--pill);
+  background: var(--button-main-fill);
+  color: var(--button-main-text);
 }
 .talk-unsent {
   display: grid;
@@ -185,35 +293,53 @@
 .talk-answer p {
   padding-top: 4px;
   white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 .talk-acting {
-  display: grid;
-  grid-template-columns: 132px minmax(0, 1fr);
+  display: flex;
   align-items: center;
-  column-gap: 14px;
+  gap: 22px;
   color: var(--faint);
 }
 .talk-acting .agent-portrait {
-  grid-row: 1 / 4;
-  width: 132px;
+  flex: none;
+  width: 148px;
 }
-.talk-acting > p:first-of-type {
-  align-self: end;
+.talk-acting ol {
+  display: grid;
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
-.talk-acting > :last-child:not(p:first-of-type) {
-  align-self: start;
+.talk-acting [data-step="now"] {
+  color: var(--text);
+  font-size: 1.1875rem;
+  letter-spacing: -0.02em;
 }
-.talk-acting > p:only-of-type {
-  grid-row: 1 / 4;
-  align-self: center;
+.talk-acting ol + p {
+  display: flex;
+  align-items: center;
+  gap: 18px;
 }
-.talk-acting [role="alert"] {
+.talk-acting time {
+  font-variant-numeric: tabular-nums;
+}
+.talk-acting [role="alert"],
+.talk-hello [role="alert"] {
   color: var(--error);
 }
-.talk-again {
-  display: grid;
-  justify-items: start;
-  gap: 10px;
+.talk-acting [role="alert"] ~ button,
+.talk-hello > p ~ button {
+  margin-top: 12px;
+}
+.talk-acting[data-mood="working"] .agent-portrait,
+.talk-answer[data-live] .agent-portrait {
+  view-transition-name: talk-agent;
+}
+::view-transition-group(talk-agent) {
+  animation-duration: 420ms;
+  animation-timing-function: var(--ease-out);
 }
 .talk-born {
   display: flex;
@@ -260,6 +386,12 @@
   width: 16px;
   height: 16px;
   color: var(--soft);
+}
+.talk-menu hr {
+  height: 1px;
+  border: 0;
+  margin: 5px 12px;
+  background: var(--line);
 }
 .talk-menu .agent-portrait {
   width: 30px;
@@ -346,7 +478,6 @@
       background-color 150ms ease,
       color 150ms ease;
   }
-  .talk-answer[data-fresh],
   .talk-acting,
   .talk-tune {
     animation: talk-in 240ms var(--ease-out);
@@ -355,9 +486,6 @@
 @container (width < 46rem) {
   .talk[data-tuning] {
     grid-template-columns: minmax(0, 1fr);
-  }
-  .talk[data-tuning] .talk-bar {
-    right: 0;
   }
   /* The panel covers the conversation, so the keyboard cannot reach what is under it. */
   .talk[data-tuning] > :not(.talk-tune) {
@@ -376,10 +504,17 @@
     grid-template-columns: minmax(0, 1fr);
   }
   .talk-acting {
-    grid-template-columns: 96px minmax(0, 1fr);
+    gap: 14px;
   }
   .talk-acting .agent-portrait {
-    width: 96px;
+    width: 104px;
+  }
+  .talk-bar button:not(.talk-routine-news) {
+    justify-content: center;
+    min-width: 44px;
+  }
+  .talk-bar button:not(.talk-routine-news) > span {
+    display: none;
   }
   .talk-tool span {
     display: none;

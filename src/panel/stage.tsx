@@ -1,5 +1,7 @@
 import {
+  type ClipboardEvent,
   type FocusEvent,
+  type KeyboardEvent,
   type ReactNode,
   type RefObject,
   useEffect,
@@ -74,6 +76,12 @@ type ComposerProps = {
   start?: boolean;
   // Takes the place of the button that adds context.
   tools?: ReactNode;
+  // Opens the field, with what can be added to the message.
+  lead?: ReactNode;
+  // What goes with the message, above the text.
+  tray?: ReactNode;
+  // Pictures and documents pasted in the field.
+  paste?: (files: File[]) => void;
   children?: ReactNode;
 };
 
@@ -171,6 +179,29 @@ function continueText({ target }: FocusEvent<HTMLTextAreaElement>) {
   }
 }
 
+function Lead({ lead, tools, locked = false, draft, limit, insert }: FieldProps) {
+  if (lead !== undefined || tools !== undefined) {
+    return lead;
+  }
+
+  return <AddContext locked={locked} draft={draft} limit={limit} insert={insert} />;
+}
+
+function pasteFiles(event: ClipboardEvent, paste: ComposerProps["paste"]) {
+  const files = [...event.clipboardData.files];
+  if (files.length > 0 && paste !== undefined) {
+    event.preventDefault();
+    paste(files);
+  }
+}
+
+function sendOnEnter(event: KeyboardEvent, trigger: HTMLButtonElement | null) {
+  if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
+    event.preventDefault();
+    trigger?.click();
+  }
+}
+
 function Writer(props: FieldProps) {
   const {
     draft,
@@ -183,10 +214,10 @@ function Writer(props: FieldProps) {
     disabled = false,
     submit,
     field,
-    insert,
     speak,
     start = false,
     tools,
+    paste,
   } = props;
   const trigger = useRef<HTMLButtonElement>(null);
 
@@ -206,9 +237,7 @@ function Writer(props: FieldProps) {
 
   return (
     <>
-      {tools === undefined && (
-        <AddContext locked={locked} draft={draft} limit={limit} insert={insert} />
-      )}
+      <Lead {...props} locked={locked} />
       <InputGroupTextarea
         ref={field}
         data-start={start ? "" : undefined}
@@ -220,12 +249,8 @@ function Writer(props: FieldProps) {
         maxLength={limit}
         readOnly={locked}
         onChange={(event) => change(event.target.value)}
-        onKeyDown={(event) => {
-          if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
-            event.preventDefault();
-            trigger.current?.click();
-          }
-        }}
+        onPaste={(event) => pasteFiles(event, paste)}
+        onKeyDown={(event) => sendOnEnter(event, trigger.current)}
       />
       {tools}
       <Speak disabled={locked || draft.length >= limit} speak={speak} />
@@ -371,6 +396,7 @@ export function Composer(props: ComposerProps) {
           }
         }}
       >
+        {props.tray}
         {recording ? (
           <Recorder voice={{ ...voice, cancel }} draft={draft} />
         ) : (

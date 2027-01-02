@@ -1,3 +1,4 @@
+import type { Attachment } from "../attachment";
 import type { Letter, Result } from "../model";
 import type { Preset } from "../presets";
 
@@ -5,7 +6,13 @@ import type { Preset } from "../presets";
 // a reload or Back would send the message again or bring back an old conversation.
 let letter: { to: string; text: string } | undefined;
 let arrival:
-  | { id: string; results: Result[]; runId: string | undefined; draft: string; unsent: Letter[] }
+  | {
+      id: string;
+      results: Result[];
+      draft: string;
+      files: Attachment[];
+      unsent: Letter[];
+    }
   | undefined;
 
 // Addressed to the model: the agent that came from it may have another name.

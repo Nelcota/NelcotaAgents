@@ -1,22 +1,16 @@
-import { and, asc, desc, eq, lte, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, exists, gt, lte, sql } from "drizzle-orm";
 
 import { complete } from "../assistant/deepseek.server";
 import type { Database } from "../database/client.server";
-import { agents, executions } from "../database/schema/agents";
+import { agents, attachments, executions } from "../database/schema/agents";
 import { user } from "../database/schema/auth";
-import { recentTurns } from "./conversation.server";
-import type { Draft, Rehearsal, Reply, TalkCommand } from "./model";
+import type { Attachment } from "./attachment";
+import { filesOf, recentTurns } from "./conversation.server";
+import { startedAt, writing } from "./live.server";
+import { type Draft, interrupted, type Rehearsal, type Reply, type Speech, stopped } from "./model";
 import { presets } from "./presets";
 import { dayIn, giveBack, holdQuota, limits, quotaError, remaining, reserve } from "./quota.server";
-import {
-  addAgent,
-  missing,
-  nextTime,
-  owned,
-  runningIn,
-  toResult,
-  type Tx,
-} from "./repository.server";
+import { addAgent, missing, nextTime, owned, runningIn, type Tx } from "./repository.server";
 
 const defaultConfig = {
   ...limits,
@@ -24,7 +18,20 @@ const defaultConfig = {
   respond: complete,
 };
 type Config = typeof defaultConfig;
-type Job = { owner: string; id: string; message: string; scheduled: boolean; messageId?: string };
+// Follows an answer while it is written.
+export type Listener = {
+  begin: (run: { id: string; runId: string; started: Date }) => void;
+  write: (text: string) => void;
+};
+type Heard = { listener?: Listener };
+type Job = Heard & {
+  owner: string;
+  id: string;
+  message: string;
+  scheduled: boolean;
+  messageId?: string;
+  files?: readonly Attachment[] | undefined;
+};
 type Agent = typeof agents.$inferSelect;
 type Work = {
   ok: true;
@@ -34,6 +41,7 @@ type Work = {
   id: string;
   runId: string;
   question: string;
+  files: Pick<Attachment, "kind" | "name" | "content">[];
   history: Awaited<ReturnType<typeof recentTurns>>;
   persona: string;
 };
@@ -42,6 +50,7 @@ type Refusal = { ok: false; error: string };
 type Repeated = { ok: true; id: string; runId: string; question?: never };
 type Claim = Work | Repeated | Refusal;
 
+const MAX_FAILED_UPLOADS = 10;
 const occupied = { ok: false, error: "Já existe uma execução em andamento." } as const;
 
 const alone = "Execute a tarefa de forma independente. Entregue o resultado em texto";
@@ -107,7 +116,32 @@ async function claim(tx: Tx, job: Job, config: Config): Promise<Claim> {
   return start(tx, job, config, agent);
 }
 
+// Failures are free, but the files of each one are kept so it can be asked again.
+async function hasTooManyFailures(tx: Tx, owner: string) {
+  const sent = exists(
+    tx.select().from(attachments).where(eq(attachments.executionId, executions.id)),
+  );
+  const [failures] = await tx
+    .select({ count: count() })
+    .from(executions)
+    .innerJoin(agents, eq(agents.id, executions.agentId))
+    .where(
+      and(
+        eq(agents.ownerId, owner),
+        eq(executions.status, "failed"),
+        gt(executions.started, sql`now() - interval '1 day'`),
+        sent,
+      ),
+    );
+
+  return (failures?.count ?? 0) >= MAX_FAILED_UPLOADS;
+}
+
 async function start(tx: Tx, job: Job, config: Config, agent: Agent): Promise<Claim> {
+  if (job.files?.[0] !== undefined && (await hasTooManyFailures(tx, job.owner))) {
+    return { ok: false, error: "Muitos envios de arquivo falharam hoje. Tente de novo amanhã." };
+  }
+
   const day = await reserve(tx, job.owner, config);
   if (day === undefined && !job.scheduled) {
     return { ok: false, error: quotaError };
@@ -137,6 +171,13 @@ async function record(tx: Tx, job: Job, agent: Agent, day: string | undefined): 
     return { ok: false, error: quotaError };
   }
 
+  const files = [...(job.files ?? [])];
+  if (files.length > 0) {
+    await tx
+      .insert(attachments)
+      .values(files.map((file, position) => ({ ...file, executionId: run.id, position })));
+  }
+
   const persona = personaOf(agent, job.scheduled ? alone : talking);
 
   return {
@@ -147,12 +188,17 @@ async function record(tx: Tx, job: Job, agent: Agent, day: string | undefined): 
     id: agent.id,
     runId: run.id,
     question,
+    files,
     history,
     persona,
   };
 }
 
-type Retry = Omit<Extract<TalkCommand, { action: "retry" }>, "action"> & { owner: string };
+type Retry = Omit<Extract<Speech, { action: "retry" }>, "action"> & { owner: string };
+
+function isAnswered({ status, output }: typeof executions.$inferSelect) {
+  return status === "done" && output !== stopped;
+}
 
 // The same run starts again, so the conversation keeps a single copy of the question.
 async function claimRetry(tx: Tx, { owner, id, runId }: Retry, config: Config): Promise<Claim> {
@@ -169,18 +215,23 @@ async function claimRetry(tx: Tx, { owner, id, runId }: Retry, config: Config): 
     return missing;
   }
 
-  const { status } = toResult(run);
-  if (status === "done") {
+  if (isAnswered(run)) {
     return { ok: true, id, runId };
   }
 
-  if (status === "running" || (await tx.$count(executions, runningIn(id))) > 0) {
+  // Also true for this same run, when its answer is still on the way.
+  if ((await tx.$count(executions, runningIn(id))) > 0) {
     return occupied;
   }
 
   // An interrupted answer never returned its charge, which may belong to another day.
   if (run.status === "running") {
     await giveBack(tx, owner, dayIn(run.started));
+    // Without a message left for today this is where it ends, and it must not be returned twice.
+    await tx
+      .update(executions)
+      .set({ status: "failed", output: interrupted })
+      .where(eq(executions.id, runId));
   }
 
   const day = await reserve(tx, owner, config);
@@ -189,6 +240,7 @@ async function claimRetry(tx: Tx, { owner, id, runId }: Retry, config: Config): 
   }
 
   const history = await recentTurns(tx, agent);
+  const files = await filesOf(tx, [runId]);
   const [again] = await tx
     .update(executions)
     .set({ status: "running", output: "", started: sql`clock_timestamp()` })
@@ -201,10 +253,21 @@ async function claimRetry(tx: Tx, { owner, id, runId }: Retry, config: Config): 
   const persona = personaOf(agent, talking);
   const { started } = again;
 
-  return { ok: true, owner, day, started, id, runId, question: run.prompt, history, persona };
+  return {
+    ok: true,
+    owner,
+    day,
+    started,
+    id,
+    runId,
+    question: run.prompt,
+    files,
+    history,
+    persona,
+  };
 }
 
-type Begin = Omit<Extract<TalkCommand, { action: "begin" }>, "action">;
+type Begin = Omit<Extract<Speech, { action: "begin" }>, "action">;
 
 // The first message turns a model into an agent. The quota comes first, so a refusal
 // leaves no empty agent, and a repeated request finds the agent instead of adding another.
@@ -222,8 +285,8 @@ async function claimModel(tx: Tx, owner: string, begin: Begin, config: Config): 
     .where(and(eq(agents.ownerId, owner), eq(agents.model, name)))
     .orderBy(desc(agents.createdAt))
     .limit(1);
-  const { message, messageId } = begin;
-  const job = { owner, message, messageId, scheduled: false };
+  const { message, messageId, files } = begin;
+  const job = { owner, message, messageId, files, scheduled: false };
   if (existing !== undefined) {
     return claim(tx, { ...job, id: existing.id }, config);
   }
@@ -283,19 +346,51 @@ export async function rehearse(
   return { ok: true, answer: result.answer + (result.truncated ? cut : ""), available };
 }
 
-// A run that took too long may have been tried again. Only its latest attempt writes the result.
-// PostgreSQL keeps microseconds, which a JavaScript date drops.
-function startedAt(started: Date) {
-  return eq(sql`date_trunc('milliseconds', ${executions.started})`, started.toISOString());
+// What was written until the person stopped it is kept, and the message was spent.
+function partOf(written: string) {
+  const text = written.trim();
+
+  return text === "" ? stopped : `${text}\n\n${stopped}`;
 }
 
-async function answer(db: Database, work: Claim, config: Config, key: string): Promise<Reply> {
+async function compose(work: Work, config: Config, key: string, listener: Listener | undefined) {
+  const { question, files, history, persona, runId, started } = work;
+  const input = files.length === 0 ? { question, history } : { question, files, history };
+  if (listener === undefined) {
+    return config.respond(input, key, fetch, persona);
+  }
+
+  const controller = new AbortController();
+  let written = "";
+  writing.set(runId, { started: started.toISOString(), controller });
+  listener.begin(work);
+  try {
+    const { signal } = controller;
+    const write = (text: string) => {
+      written += text;
+      listener.write(text);
+    };
+
+    const live = { signal, write };
+    const result = await config.respond({ ...input, live }, key, fetch, persona);
+
+    return signal.aborted
+      ? ({ ok: true, answer: partOf(written), truncated: false } as const)
+      : result;
+  } finally {
+    writing.delete(runId);
+  }
+}
+
+type Setting = { config: Config; key: string; listener: Listener | undefined };
+
+async function answer(db: Database, work: Claim, setting: Setting): Promise<Reply> {
   if (!work.ok || work.question === undefined) {
     return work;
   }
 
-  const { owner, day, started, question, history, persona, runId, id } = work;
-  const result = await config.respond({ question, history }, key, fetch, persona);
+  const { owner, day, started, runId, id } = work;
+  const result = await compose(work, setting.config, setting.key, setting.listener);
   const note = result.ok && result.truncated ? cut : "";
   await db.transaction(async (tx) => {
     const settled = await tx
@@ -304,7 +399,7 @@ async function answer(db: Database, work: Claim, config: Config, key: string): P
         status: result.ok ? "done" : "failed",
         output: result.ok ? result.answer + note : result.error,
       })
-      .where(and(eq(executions.id, runId), startedAt(started)))
+      .where(and(eq(executions.id, runId), eq(executions.status, "running"), startedAt(started)))
       .returning({ id: executions.id });
     if (!result.ok && settled.length > 0) {
       await giveBack(tx, owner, day);
@@ -322,13 +417,13 @@ export async function execute(db: Database, job: Job, config = defaultConfig): P
 
   const work = await db.transaction((tx) => claim(tx, job, config));
 
-  return answer(db, work, config, key);
+  return answer(db, work, { config, key, listener: job.listener });
 }
 
 export async function beginTalk(
   db: Database,
   owner: string,
-  begin: Begin,
+  begin: Begin & Heard,
   config = defaultConfig,
 ): Promise<Reply> {
   const { key } = config;
@@ -338,12 +433,12 @@ export async function beginTalk(
 
   const work = await db.transaction((tx) => claimModel(tx, owner, begin, config));
 
-  return answer(db, work, config, key);
+  return answer(db, work, { config, key, listener: begin.listener });
 }
 
 export async function retryTalk(
   db: Database,
-  retry: Retry,
+  retry: Retry & Heard,
   config = defaultConfig,
 ): Promise<Reply> {
   const { key } = config;
@@ -353,7 +448,7 @@ export async function retryTalk(
 
   const work = await db.transaction((tx) => claimRetry(tx, retry, config));
 
-  return answer(db, work, config, key);
+  return answer(db, work, { config, key, listener: retry.listener });
 }
 
 export async function runDue(db: Database, config = defaultConfig) {
