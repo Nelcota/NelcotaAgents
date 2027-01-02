@@ -87,7 +87,7 @@
 /* One gesture when the page opens, then stillness: people are about to type. */
 @media (prefers-reduced-motion: no-preference) {
   [data-pose="reach"] .hand {
-    animation: reach-in 1400ms var(--ease-settle) backwards;
+    animation: reach-in 1100ms var(--ease-settle) backwards;
   }
   [data-pose="reach"] .hand-left {
     --away: -12px;
