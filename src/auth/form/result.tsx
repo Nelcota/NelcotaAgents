@@ -6,7 +6,7 @@ import { RESET_MINUTES } from "../credentials";
 import { emailWord, Notice } from "../notice";
 import { Resend } from "./resend";
 
-export type ResultKind = "invalid" | "recover" | "reset" | "register" | "unconfirmed";
+export type ResultKind = "invalid" | "recover" | "reset" | "register" | "unconfirmed" | "expired";
 
 type ResultProps = {
   kind: ResultKind;
@@ -56,6 +56,15 @@ export function Result({ kind, email, request }: ResultProps) {
           <Button type="button" variant="access" onClick={request}>
             Solicitar novo link
           </Button>
+        </Notice>
+      );
+    case "expired":
+      return (
+        <Notice
+          title="Link inválido"
+          detail="Este link expirou ou foi alterado. Entre na sua conta para receber outro."
+        >
+          <BackToLogin />
         </Notice>
       );
     case "reset":

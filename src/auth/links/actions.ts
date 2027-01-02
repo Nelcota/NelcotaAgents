@@ -17,9 +17,7 @@ async function ask(path: string, token: string, signal: AbortSignal): Promise<Li
     return "accepted";
   }
 
-  return error.status === 400 || error.status === 401
-    ? "refused"
-    : { message: answerFailure(error.status) };
+  return error.status === 400 ? "refused" : { message: answerFailure(error.status) };
 }
 
 export function checkResetLink(token: string, signal: AbortSignal): Promise<LinkAnswer> {
@@ -28,8 +26,8 @@ export function checkResetLink(token: string, signal: AbortSignal): Promise<Link
     : Promise.resolve("refused");
 }
 
-export function confirmEmail(token: string, signal: AbortSignal): Promise<LinkAnswer> {
+export function checkConfirmationLink(token: string, signal: AbortSignal): Promise<LinkAnswer> {
   return confirmationToken.safeParse(token).success
-    ? ask("/confirm-email", token, signal)
+    ? ask("/check-confirmation-link", token, signal)
     : Promise.resolve("refused");
 }

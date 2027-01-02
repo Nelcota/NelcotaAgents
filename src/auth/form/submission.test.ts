@@ -57,6 +57,18 @@ test("a password outside the limits says only the limit that was missed", () => 
   });
 });
 
+test("a confirmation needs a valid link and the password", () => {
+  const values = formValues();
+  const link = "aaa.bbb.ccc";
+  expect(prepareSubmission("confirm", values, "bad")).toMatchObject({ field: "token" });
+  expect(prepareSubmission("confirm", values, link)).toEqual({
+    mode: "confirm",
+    body: { token: link, password },
+  });
+  values.set("password", "");
+  expect(prepareSubmission("confirm", values, link)).toMatchObject({ field: "password" });
+});
+
 test("reset distinguishes invalid links, passwords and confirmation", () => {
   const values = formValues();
   values.set("password", "short");

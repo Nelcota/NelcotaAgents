@@ -2,8 +2,10 @@ import { drizzleAdapter } from "@better-auth/drizzle-adapter";
 import { betterAuth, type BetterAuthOptions } from "better-auth";
 import { admin } from "better-auth/plugins/admin";
 import { tanstackStartCookies } from "better-auth/tanstack-start";
+import { eq } from "drizzle-orm";
 
 import type { Database } from "../../database/client.server";
+import * as tables from "../../database/schema/auth";
 import { CONFIRMATION_MINUTES, MAX_PASSWORD, MIN_PASSWORD, RESET_MINUTES } from "../credentials";
 import {
   authBasePath,
@@ -65,6 +67,10 @@ const pretendNewUser: SignUpAnswer = ({ coreFields, additionalFields, id }) => (
   id,
 });
 
+async function markConfirmed(database: Database, userId: string) {
+  await database.update(tables.user).set({ emailVerified: true }).where(eq(tables.user.id, userId));
+}
+
 export function createAuth({ database, baseURL, secret, deliver }: AuthOptions) {
   return betterAuth({
     appName: "Nelcota Agents",
@@ -86,6 +92,8 @@ export function createAuth({ database, baseURL, secret, deliver }: AuthOptions) 
       maxPasswordLength: MAX_PASSWORD,
       resetPasswordTokenExpiresIn: RESET_MINUTES * 60,
       revokeSessionsOnPasswordReset: true,
+      // The link came from the mailbox, so it proves the same as a confirmation.
+      onPasswordReset: ({ user }) => markConfirmed(database, user.id),
       sendResetPassword: ({ user, token }) =>
         deliver({
           kind: "reset",
