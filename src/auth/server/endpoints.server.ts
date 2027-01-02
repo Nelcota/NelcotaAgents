@@ -2,6 +2,7 @@ import { APIError, createAuthMiddleware } from "better-auth/api";
 import { z } from "zod";
 
 import {
+  confirmationLinkRequest,
   confirmationRequest,
   credentials,
   MAX_EMAIL,
@@ -28,6 +29,7 @@ const submissions = new Map<string, { schema: z.ZodType; max: number }>([
   ["/check-reset-link", { schema: resetLinkRequest, max: 10 }],
   ["/reset-password", { schema: resetRequest, max: 6 }],
   ["/send-verification-email", { schema: recoveryRequest, max: 3 }],
+  ["/check-confirmation-link", { schema: confirmationLinkRequest, max: 10 }],
   ["/confirm-email", { schema: confirmationRequest, max: 10 }],
   ["/update-user", { schema: profileRequest, max: 10 }],
   ["/change-password", { schema: passwordChange, max: 6 }],

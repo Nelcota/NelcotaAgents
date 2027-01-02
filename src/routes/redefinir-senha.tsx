@@ -1,6 +1,6 @@
 import { createFileRoute, useHydrated, useLocation } from "@tanstack/react-router";
 
-import { ResetLink } from "../auth/links/reset-link";
+import { AccessLink } from "../auth/links/access-link";
 
 export const Route = createFileRoute("/redefinir-senha")({
   headers: () => ({ "Cache-Control": "private, no-store", "Referrer-Policy": "no-referrer" }),
@@ -11,5 +11,5 @@ function ResetPage() {
   const hydrated = useHydrated();
   const hash = useLocation({ select: (location) => location.hash });
 
-  return <ResetLink key={hash} token={hydrated ? hash : null} />;
+  return <AccessLink key={hash} purpose="reset" token={hydrated ? hash : null} />;
 }

@@ -14,6 +14,7 @@ test.each([
   "request-password-reset",
   "reset-password",
   "check-reset-link",
+  "check-confirmation-link",
   "confirm-email",
   "send-verification-email",
   "update-user",

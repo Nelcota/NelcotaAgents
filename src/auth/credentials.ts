@@ -35,6 +35,10 @@ export const confirmationToken = z
   .string()
   .max(MAX_CONFIRMATION)
   .regex(/^[\w-]+\.[\w-]+\.[\w-]+$/);
-export const confirmationRequest = z.strictObject({ token: confirmationToken });
+export const confirmationLinkRequest = z.strictObject({ token: confirmationToken });
+export const confirmationRequest = z.strictObject({
+  token: confirmationToken,
+  password: passwordSchema,
+});
 export const RESET_MINUTES = 15;
 export const CONFIRMATION_MINUTES = 60;

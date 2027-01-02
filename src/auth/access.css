@@ -68,7 +68,7 @@
   container-type: inline-size;
 }
 /* Balance the missing password row so the artwork stays anchored. */
-.access [data-mode="recover"] {
+.access :is([data-mode="recover"], [data-mode="confirm"]) {
   padding-block: calc(var(--field-size) / 2);
 }
 /* Keep the same two-field space when a server response replaces the form. */

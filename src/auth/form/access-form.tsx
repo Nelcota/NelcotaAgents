@@ -34,6 +34,12 @@ const copy = {
     action: "Salvar nova senha",
     busy: "Salvando…",
   },
+  confirm: {
+    title: "Libere sua conta",
+    detail: "Digite sua senha para confirmar o e-mail.",
+    action: "Confirmar e entrar",
+    busy: "Confirmando…",
+  },
   account: { title: "Minha conta", detail: "", action: "Sair da conta", busy: "Saindo…" },
 };
 
@@ -50,7 +56,7 @@ function ModeSwitch({
     return null;
   }
 
-  if (mode === "reset") {
+  if (mode === "reset" || mode === "confirm") {
     return (
       <p className="switch">
         <a href="/">Voltar ao login</a>

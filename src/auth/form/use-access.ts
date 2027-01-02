@@ -9,7 +9,7 @@ import {
   useState,
 } from "react";
 
-import { resetToken } from "../credentials";
+import { confirmationToken, resetToken } from "../credentials";
 import { submitAccess } from "./actions";
 import type { ResultKind } from "./result";
 import { type AccessProblem, type Mode, prepareSubmission } from "./submission";
@@ -21,6 +21,7 @@ const endings: Record<Mode, ResultKind | null> = {
   register: "register",
   login: null,
   account: null,
+  confirm: null,
 };
 
 function resultOf(
@@ -33,9 +34,13 @@ function resultOf(
     return "invalid";
   }
 
+  if (mode === "confirm" && !confirmationToken.safeParse(token).success) {
+    return "expired";
+  }
+
   switch (problem?.field) {
     case "token":
-      return "invalid";
+      return mode === "confirm" ? "expired" : "invalid";
     case "confirmation":
       return "unconfirmed";
     default:
@@ -49,7 +54,7 @@ function useFormFocus(panel: Mode | "result", problem: AccessProblem) {
 
   // This form replaces the link check, so the focus has to follow it.
   useEffect(() => {
-    if (previous.current === "reset") {
+    if (previous.current === "reset" || previous.current === "confirm") {
       document.getElementById("title")?.focus({ preventScroll: true });
     }
   }, []);
@@ -138,7 +143,7 @@ export function useAccess(initial: Mode, token: string) {
   const form = useFormFocus(submission.result === null ? mode : "result", submission.problem);
 
   function change(next: Mode, event: MouseEvent<HTMLButtonElement>) {
-    if (next === "login" && initial === "reset") {
+    if (next === "login" && (initial === "reset" || initial === "confirm")) {
       window.location.replace("/");
 
       return;
